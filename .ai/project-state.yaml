@@ -105,6 +105,8 @@ architecture:
     - "ADR-032: Pragma Version Directives Code Completion and Quick Documentation"
     - "ADR-033: Dynamic File Template Pragma Version Resolution & Properties Provider"
     - "ADR-034: Prioritized Installed Compiler Suggestions for Pragma Constraints"
+    - "ADR-035: Streamlined Multi-Axis Responsive Tool Window & Curated Status Bar Toolchain Manager"
+    - "ADR-036: Parser Strategy Evaluation vs. Upstream ez-grammar Combinators"
   decisions:
     - "ADR-001: Handwritten Lexer & Recursive-Descent Parser Engine"
     - "ADR-002: Multi-File Symbol Resolution & Split Namespace Architecture"
@@ -140,6 +142,8 @@ architecture:
     - "ADR-032: Pragma Version Directives Code Completion and Quick Documentation"
     - "ADR-033: Dynamic File Template Pragma Version Resolution & Properties Provider"
     - "ADR-034: Prioritized Installed Compiler Suggestions for Pragma Constraints"
+    - "ADR-035: Streamlined Multi-Axis Responsive Tool Window & Curated Status Bar Toolchain Manager"
+    - "ADR-036: Parser Strategy Evaluation vs. Upstream ez-grammar Combinators"
 
 tests:
   last_known_passing: 765

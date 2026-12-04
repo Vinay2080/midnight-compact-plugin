@@ -13,10 +13,12 @@ This guide maps all external and reference materials present in the repository.
 
 ### 1.1 Grammar & Parser Syntax
 - **Locations**:
-  - `compact/compiler/parser.ss` / `references/parser.ss`: Authoritative Chez Scheme recursive grammar.
+  - `compact/compiler/parser.ss` / `references/parser.ss`: Authoritative Chez Scheme `ez-grammar` monadic combinator grammar.
+  - `compact/third_party/compiler/ez-grammar.ss`: Underlying macro-compiled combinator engine (`define-grammar`, left-recursion elimination, left-factoring, lazy backtracking).
   - `compact/doc/compact-grammar.mdx` / `references/compact-grammar.mdx`: EBNF specification of Compact grammar.
   - `compact/compiler/lexer.ss` / `references/lexer.ss`: Token categorization, strings, escapes, numeric representations.
   - `compact/compiler/export-keywords.ss`: Complete keyword and reserved keyword lists.
+  - [`.ai/context/parser-parity-and-design.md`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/.ai/context/parser-parity-and-design.md): Plugin vs. upstream parser comparison, delegate map, and known grammar drift inventory.
 - **Use when**:
   - Verifying operator precedence and associativity.
   - Checking syntactic validity of new language constructs.

@@ -68,9 +68,9 @@ All subsystems must adhere to [`.agents/rules/architecture.rules.md`](file:///C:
 - **Depends on**: `CompactTokenTypes`, `CompactElementTypes`.
 - **Used by**: `CompactParserDefinition`, IDE PSI build pass.
 - **Invariants**:
-  - Hand-crafted recursive descent with explicit error recovery markers (ADR-001).
+  - Hand-crafted deterministic recursive descent + precedence climbing with explicit error recovery markers (ADR-001, ADR-036; see [`.ai/context/parser-parity-and-design.md`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/.ai/context/parser-parity-and-design.md)).
   - Loop safety: every parser loop MUST guarantee token advancement to avoid EDT freezes.
-  - Never regenerate parser from grammar files without explicit project migration.
+  - Never regenerate parser from grammar files or port `ez-grammar` backtracking combinators without explicit project migration.
 
 ### 3.3 PSI (Program Structure Interface)
 - **Purpose**: Provide high-level, typed object-oriented representations of AST nodes.
