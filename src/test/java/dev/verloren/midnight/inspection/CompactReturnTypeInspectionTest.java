@@ -240,4 +240,58 @@ public class CompactReturnTypeInspectionTest extends CompactInspectionTestBase {
             .toList();
     assertEquals("Should report 1 unresolved enum member error for cross-file enum", 1, unresolved.size());
   }
+
+  public void testUserDefinedGenericStructReturnTypeMismatch() {
+    String code = ("""
+            import CompactStandardLibrary;
+            
+            // User-defined generic struct (mirror test for Either<A, B>)
+            struct Result<TVal, TErr> {
+              is_ok: Boolean;
+              val: TVal;
+              err: TErr;
+            }
+            
+            // A. Return type mismatch MUST show red/yellow squiggly warnings:
+            circuit badBoolReturn(): Boolean {
+              return 0;      // Expected: warning "Type mismatch: expected 'Boolean', got 'Field'"
+            }
+            
+            circuit badFieldReturn(): Field {
+              return true;   // Expected: warning "Type mismatch: expected 'Field', got 'Boolean'"
+            }
+            
+            // B. Generic struct valid vs mismatched return:
+            pure circuit okGeneric(r: Result<Field, Uint<32>>): Result<Field, Uint<32>> {
+              return r;      // Expected: NO warnings
+            }
+            
+            pure circuit badGeneric(r: Result<Field, Uint<32>>): Result<Boolean, Uint<32>> {
+              return r;      // Expected: type mismatch warning (Field vs Boolean)
+            }
+            
+            // C. Incomplete return nearby must not suppress return mismatch checking:
+            circuit rankTest(amount: Uint<64>, flag: Boolean): Uint<64> {
+              return
+            }
+            """).replace("\n", "\r\n");
+    enableAllInspections();
+    myFixture.configureByText("Contract.compact", code);
+    List<HighlightInfo> highlights = myFixture.doHighlighting();
+    List<HighlightInfo> mismatches = highlights.stream()
+            .filter(h -> h.getDescription() != null && h.getDescription().contains("Type mismatch"))
+            .toList();
+    assertEquals("Expected 3 type mismatches in Contract.compact, got highlights: " + highlights, 3, mismatches.size());
+
+    var toolState = com.intellij.profile.codeInspection.InspectionProfileManager.getInstance(getProject())
+            .getCurrentProfile()
+            .getToolsOrNull("CompactTypeMismatch", getProject());
+    assertNotNull("CompactTypeMismatch must be registered via plugin.xml", toolState);
+    assertTrue("CompactTypeMismatch must be enabled by default", toolState.isEnabled());
+    assertEquals(
+            "CompactTypeMismatch must default to ERROR severity",
+            com.intellij.codeHighlighting.HighlightDisplayLevel.ERROR,
+            toolState.getLevel()
+    );
+  }
 }
