@@ -6,7 +6,7 @@
     <!-- Public plugin name should be written in Title Case.
      Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
     <name>Midnight Compact Language</name>
-    <version>1.4.0</version>
+    <version>1.5.0</version>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
     <vendor email="shaking.121@gmail.com" url="https://github.com/Vinay2080">Verloren</vendor>
@@ -91,6 +91,14 @@
 
     <!-- Change notes displayed in the IDE Plugin Manager "What's New" and Marketplace release history -->
     <change-notes><![CDATA[
+        <h3>1.5.0</h3>
+        <ul>
+            <li><b>Compact 0.35.0 Toolchain &amp; Language 0.27.0 Support:</b> Added official support for Compact toolchain v0.35.0 and language v0.27.0 (Midnight Ledger 9), including autocompletion, semantic highlighting, and standard library support for <code>PublicAddress</code>, <code>Secp256r1</code>, <code>Curve25519</code>, <code>secp256r1EcdsaVerify</code>, <code>ed25519Verify</code>, and <code>sha512</code>.</li>
+            <li><b>Generic Type System &amp; Completion Ranking:</b> Added a first-class type hierarchy and type substitution engine, fixed false-negative return type mismatch checks on circuits and generic structs, and prioritized matching variables in return statement completion.</li>
+            <li><b>Consolidated Compiler Tool Window:</b> Rebuilt the Compact Compiler sidebar into a clean, scrollable dashboard with installed/downloadable status icons, active compiler cards with single-click uninstall, safe download cancellation, and unified controls.</li>
+            <li><b>Build Failure Navigation &amp; Console Hyperlinks:</b> Flushes open editor buffers before compilation, resolves subdirectory and Windows console error links, and automatically jumps to the first error on build failure.</li>
+            <li><b>New File Templates &amp; Editor Hardening:</b> Streamlined Compact file templates with <code>0.27.0</code> fallback pragmas, persisted template kind selection, proactive duplicate/path validation, and invalid-character lexer recovery.</li>
+        </ul>
         <h3>1.4.0</h3>
         <ul>
             <li><b>Generic Struct &amp; Either Support:</b> Added typed constructor helpers (<code>left&lt;L, R&gt;()</code> / <code>right&lt;L, R&gt;()</code>), member autocompletion on generic structs, and smart <code>Either</code> struct literal scaffolding with interactive live templates.</li>

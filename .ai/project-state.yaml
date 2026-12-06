@@ -5,13 +5,13 @@ project:
   platform_version: "2026.2"
   java_version: "25"
   gradle_version: "8.13"
-  current_version: "1.4.0"
+  current_version: "1.5.0"
 
 metrics:
-  passing_tests: 775
+  passing_tests: 771
   failing_tests: 0
   skipped_tests: 0
-  test_suites: 69
+  test_suites: 85
 
 phases:
   lexer: complete
@@ -59,7 +59,7 @@ phases:
   toolchain_0_35_0_and_language_0_27_0: complete (v1.4.1)
   first_class_type_hierarchy_and_substitutor: complete (Phase 31 / v1.4.2)
   consolidated_toolwindow_and_installed_cards: complete (Phase 32 / v1.4.2 / ADR-035)
-  run_auto_navigate_first_error: planned (v1.4.3 refinement)
+  run_auto_navigate_first_error: complete (v1.5.0)
   project_view_error_highlighting: planned (Phase 32)
   modular_completion_providers: planned (Phase 32)
   stub_indexing: planned (Phase 33)
@@ -146,5 +146,5 @@ architecture:
     - "ADR-036: Parser Strategy Evaluation vs. Upstream ez-grammar Combinators"
 
 tests:
-  last_known_passing: 765
+  last_known_passing: 771
   failures: 0

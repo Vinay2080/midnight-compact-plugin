@@ -1,6 +1,6 @@
 # Current State
 
-Last Updated: October 2026 (v1.4.2 / First-Class Type Hierarchy & Substitutor, Compact 0.35.0 Toolchain & 0.27.0 Language Support, CompactVersionManager SRP Decomposition)
+Last Updated: December 2026 (v1.5.0 / Compact 0.35.0 Toolchain & 0.27.0 Language Support, First-Class Type Hierarchy, Consolidated Tool Window, Build Failure Auto-Navigation)
 
 ---
 
@@ -180,8 +180,8 @@ Last Updated: October 2026 (v1.4.2 / First-Class Type Hierarchy & Substitutor, C
 
 ## 2. Test Suite & Verification Metrics
 
-- **Total Tests**: **765 passing tests** (0 failures, 0 skipped, 100% success rate)
-- **Active Test Suites**: **68 test classes**
+- **Total Tests**: **771 passing tests** (0 failures, 0 skipped, 100% success rate)
+- **Active Test Suites**: **85 test classes**
 - **Execution Time**: ~2m 40s via `./gradlew test`
 
 ### Test Suite Breakdown

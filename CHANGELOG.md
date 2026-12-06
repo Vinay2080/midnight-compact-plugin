@@ -4,22 +4,24 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-07
+
 ### Added
 - Added support for Compact compiler toolchain v0.35.0 (Compact language version 0.27.0, Midnight Ledger 9), enabling version management, official release downloads, WSL translation, and automatic pragma inspection matching.
 - Added first-class type hierarchy and generic type substitution support, providing accurate type variable representation, generic parameter instantiation, and robust type checking for generic structs and circuits.
 - Added autocompletion and semantic highlighting for new Compact language 0.27.0 builtin types (`PublicAddress`, `Secp256r1`, `Curve25519`) and cryptographic builtin functions (`secp256r1EcdsaVerify`, `ed25519Verify`, `sha512`).
-- Added `PublicAddress` struct declaration to the Compact Standard Library reference (`standard-library.compact`).
+- Added `PublicAddress` struct declaration to the bundled Compact Standard Library reference.
 - Added automated error navigation when running a contract compilation; if the build fails, the editor now automatically opens the failing file and places the cursor directly at the first compiler error, matching standard IDE behavior without interrupting active typing during normal code editing.
 - Updated New Compact File template default fallback pragma directives from `0.26.0` to `0.27.0`.
 
 ### Changed
-- Rebuilt the Compact Compiler sidebar tool window as a consolidated toolchain management hub wrapped in a borderless, two-axis fluid viewport (`JBScrollPane`), featuring a version selection dropdown alongside compact cards for downloaded compilers with single-click uninstallation actions.
+- Rebuilt the Compact Compiler sidebar tool window as a consolidated toolchain management hub with a borderless, two-axis scrollable viewport, featuring a version selection dropdown alongside compact cards for downloaded compilers with single-click uninstallation actions.
 - Consolidated toolchain management entirely inside the Compact Compiler sidebar tool window, removing the bottom status bar widget to keep controls unified in a single place.
 - Enriched compiler version dropdowns with 16x16 status icons differentiating installed toolchains from downloadable releases, backed by a safe download confirmation state machine.
 - Streamlined New Compact File templates (Contract, Module, Interface, and File) to eliminate boilerplate dummy code, ensuring clean starting skeletons and placing the editor cursor directly inside the declaration block ready for typing.
 
 ### Fixed
-- Fixed compiler run action coordinate desynchronization by synchronously flushing in-memory editor documents to disk before launching `compactc`, ensuring diagnostic line numbers and columns match current editor content.
+- Fixed compiler run action coordinate desynchronization by synchronously flushing in-memory editor documents to disk before launching the Compact compiler, ensuring diagnostic line numbers and columns match current editor content.
 - Fixed execution console hyperlink navigation for contracts residing in project subdirectories by resolving compiler diagnostics relative to target files and project trees, and added support for range coordinate formats (`:line:col-endcol`).
 - Fixed clickable error and warning hyperlinks in the compilation execution console so locations with Windows drive paths (such as `C:\...`), missing column numbers, and internal compiler exceptions navigate directly to the correct source file and coordinate in the editor, even while background project indexing is active.
 - Fixed toolchain output directory matching on Windows and case-insensitive platforms so output folders aligned with project source roots are recognised correctly regardless of path casing.
