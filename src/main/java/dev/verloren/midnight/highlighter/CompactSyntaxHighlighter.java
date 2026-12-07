@@ -1,5 +1,6 @@
 package dev.verloren.midnight.highlighter;
 
+import com.intellij.lexer.LayeredLexer;
 import com.intellij.lexer.Lexer;
 import com.intellij.openapi.editor.colors.TextAttributesKey;
 import com.intellij.openapi.fileTypes.SyntaxHighlighterBase;
@@ -114,17 +115,23 @@ public class CompactSyntaxHighlighter extends SyntaxHighlighterBase {
   public static final TextAttributesKey BLOCK_COMMENT = CompactHighlighterColors.BLOCK_COMMENT;
 
   /**
-   * Instantiates a fresh {@link CompactLexer} for lexical tokenization.
-   * <p>
-   * Invoked by IntelliJ's editor highlighting a pipeline to get an isolated lexer instance.
-   * Because JFlex lexers maintain an internal stream state, each highlighter requires an independent instance.
-   * </p>
+   * Instantiates a fresh layered highlighting lexer wrapping {@link CompactLexer} with
+   * {@link CompactStringEscapeLexer} for {@link CompactTokenTypes#STRING_LITERAL} sub-tokens.
    *
-   * @return a new, uninitialized {@link CompactLexer} instance
+   * <p>Applies Tier-1 string escape coloring in editor viewports without altering AST/PSI tokens
+   * produced by {@code CompactParserDefinition}.</p>
+   *
+   * @return a fresh Tier-1 highlighting {@link Lexer} instance
    */
   @Override
   public @NonNull Lexer getHighlightingLexer() {
-    return new CompactLexer();
+    LayeredLexer layeredLexer = new LayeredLexer(new CompactLexer());
+    layeredLexer.registerSelfStoppingLayer(
+            new CompactStringEscapeLexer(),
+            new IElementType[]{CompactTokenTypes.STRING_LITERAL},
+            IElementType.EMPTY_ARRAY
+    );
+    return layeredLexer;
   }
 
   /**
@@ -204,7 +211,13 @@ public class CompactSyntaxHighlighter extends SyntaxHighlighterBase {
       return pack(CONSTANT);
     }
 
-    // Step 7: String and version literals
+    // Step 7: String escapes, string literals, and version literals
+    if (tokenType == CompactStringEscapeLexer.VALID_ESCAPE) {
+      return pack(CompactHighlighterColors.VALID_STRING_ESCAPE);
+    }
+    if (tokenType == CompactStringEscapeLexer.INVALID_ESCAPE) {
+      return pack(CompactHighlighterColors.INVALID_STRING_ESCAPE);
+    }
     if (tokenType == CompactTokenTypes.STRING_LITERAL) {
       return pack(STRING);
     }
@@ -278,7 +291,8 @@ public class CompactSyntaxHighlighter extends SyntaxHighlighterBase {
     }
 
     // Step 13: Lexer error tokens and unterminated constructs
-    if (tokenType == CompactTokenTypes.UNTERMINATED_STRING ||
+    if (tokenType == CompactTokenTypes.INVALID_VERSION ||
+        tokenType == CompactTokenTypes.UNTERMINATED_STRING ||
         tokenType == CompactTokenTypes.UNTERMINATED_BLOCK_COMMENT ||
         tokenType == TokenType.BAD_CHARACTER) {
       return pack(BAD_CHARACTER);

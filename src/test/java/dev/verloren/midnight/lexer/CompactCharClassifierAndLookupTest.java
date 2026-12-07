@@ -83,19 +83,26 @@ public class CompactCharClassifierAndLookupTest {
       char ch = (char) codeUnit;
       assertEquals("isWhitespace mismatch at U+" + Integer.toHexString(codeUnit),
               Character.isWhitespace(ch), CompactCharClassifier.isWhitespace(ch));
+      boolean expectedStart = Character.isLetter(ch)
+              || Character.getType(ch) == Character.LETTER_NUMBER
+              || ch == '_' || ch == '$';
       assertEquals("isIdentifierStart mismatch at U+" + Integer.toHexString(codeUnit),
-              Character.isLetter(ch) || ch == '_' || ch == '$',
-              CompactCharClassifier.isIdentifierStart(ch));
+              expectedStart, CompactCharClassifier.isIdentifierStart(ch));
+      int type = Character.getType(ch);
+      boolean expectedPart = expectedStart || Character.isDigit(ch)
+              || type == Character.NON_SPACING_MARK
+              || type == Character.COMBINING_SPACING_MARK
+              || type == Character.CONNECTOR_PUNCTUATION;
       assertEquals("isIdentifierPart mismatch at U+" + Integer.toHexString(codeUnit),
-              Character.isLetterOrDigit(ch) || ch == '_' || ch == '$',
-              CompactCharClassifier.isIdentifierPart(ch));
+              expectedPart, CompactCharClassifier.isIdentifierPart(ch));
+      boolean asciiDigit = ch >= '0' && ch <= '9';
       assertEquals("isDigit mismatch at U+" + Integer.toHexString(codeUnit),
-              Character.isDigit(ch), CompactCharClassifier.isDigit(ch));
-      boolean expectedHex = Character.isDigit(ch) || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
+              asciiDigit, CompactCharClassifier.isDigit(ch));
+      boolean expectedHex = asciiDigit || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
       assertEquals("isHexDigit mismatch at U+" + Integer.toHexString(codeUnit),
               expectedHex, CompactCharClassifier.isHexDigit(ch));
       assertEquals("isAsciiDigit mismatch at U+" + Integer.toHexString(codeUnit),
-              ch >= '0' && ch <= '9', CompactCharClassifier.isAsciiDigit(ch));
+              asciiDigit, CompactCharClassifier.isAsciiDigit(ch));
     }
   }
 

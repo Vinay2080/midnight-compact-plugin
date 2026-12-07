@@ -25,7 +25,7 @@ package dev.verloren.midnight.lexer;
  */
 final class CompactCharClassifier {
 
-  private static final int ASCII_LIMIT = 128;
+  static final int ASCII_LIMIT = 128;
 
   private static final int MASK_WHITESPACE = 1;
   private static final int MASK_ID_START = 1 << 1;
@@ -80,42 +80,80 @@ final class CompactCharClassifier {
   }
 
   /**
-   * Tests whether {@code ch} can start a Compact identifier, using the ASCII table for {@code ch < 128}.
+   * Tests whether a UTF-16 code unit can start a Compact identifier.
    *
    * @param ch the UTF-16 code unit to test
-   * @return {@code true} for ASCII {@code [a-zA-Z_$]} or Unicode letters ({@code Character.isLetter(ch)})
+   * @return {@code true} if {@code ch} is a valid BMP identifier start character
    */
   static boolean isIdentifierStart(char ch) {
-    return ch < ASCII_LIMIT ? (ASCII_TABLE[ch] & MASK_ID_START) != 0 : Character.isLetter(ch);
+    return isIdentifierStart((int) ch);
   }
 
   /**
-   * Tests whether {@code ch} can continue a Compact identifier, using the ASCII table for {@code ch < 128}.
+   * Tests whether a Unicode code point can start a Compact identifier, matching
+   * {@code references/lexer.ss} ({@code Lu, Ll, Lt, Lm, Lo, Nl}, {@code '_'}, {@code '$'}).
+   *
+   * @param codePoint the Unicode code point to test
+   * @return {@code true} if {@code codePoint} is a valid identifier start
+   */
+  static boolean isIdentifierStart(int codePoint) {
+    if (codePoint < ASCII_LIMIT) {
+      return codePoint >= 0 && (ASCII_TABLE[codePoint] & MASK_ID_START) != 0;
+    }
+    return Character.isLetter(codePoint) || Character.getType(codePoint) == Character.LETTER_NUMBER;
+  }
+
+  /**
+   * Tests whether a UTF-16 code unit can continue a Compact identifier.
    *
    * @param ch the UTF-16 code unit to test
-   * @return {@code true} for ASCII {@code [a-zA-Z0-9_$]} or Unicode letters/digits
+   * @return {@code true} if {@code ch} is a valid BMP identifier continuation character
    */
   static boolean isIdentifierPart(char ch) {
-    return ch < ASCII_LIMIT ? (ASCII_TABLE[ch] & MASK_ID_PART) != 0 : Character.isLetterOrDigit(ch);
+    return isIdentifierPart((int) ch);
   }
 
   /**
-   * Tests whether {@code ch} is a decimal digit, using the ASCII table for {@code ch < 128}.
+   * Tests whether a Unicode code point can continue a Compact identifier, matching
+   * {@code references/lexer.ss} ({@code identifier-initial?} plus {@code Mn, Mc, Nd, Pc}).
+   *
+   * @param codePoint the Unicode code point to test
+   * @return {@code true} if {@code codePoint} is a valid identifier continuation character
+   */
+  static boolean isIdentifierPart(int codePoint) {
+    if (codePoint < ASCII_LIMIT) {
+      return codePoint >= 0 && (ASCII_TABLE[codePoint] & MASK_ID_PART) != 0;
+    }
+    if (isIdentifierStart(codePoint) || Character.isDigit(codePoint)) {
+      return true;
+    }
+    int type = Character.getType(codePoint);
+    return type == Character.NON_SPACING_MARK
+            || type == Character.COMBINING_SPACING_MARK
+            || type == Character.CONNECTOR_PUNCTUATION;
+  }
+
+  /**
+   * Tests whether {@code ch} is a decimal digit allowed in Compact integer and version literals.
+   *
+   * <p>Matches {@code references/lexer.ss} ({@code (#\0 - #\9)}), rejecting non-ASCII Unicode digits.</p>
    *
    * @param ch the UTF-16 code unit to test
-   * @return {@code true} if {@code ch} is a digit according to {@link Character#isDigit(char)}
+   * @return {@code true} strictly for ASCII {@code '0'..'9'}
    */
   static boolean isDigit(char ch) {
-    return ch < ASCII_LIMIT ? (ASCII_TABLE[ch] & MASK_DIGIT) != 0 : Character.isDigit(ch);
+    return isAsciiDigit(ch);
   }
 
   /**
-   * Tests whether {@code ch} is a hexadecimal digit, using the ASCII table for {@code ch < 128}.
+   * Tests whether {@code ch} is an ASCII hexadecimal digit ({@code [0-9a-fA-F]}).
+   *
+   * <p>Matches {@code references/lexer.ss}, rejecting non-ASCII Unicode digits.</p>
    *
    * @param ch the UTF-16 code unit to test
-   * @return {@code true} for {@code [0-9a-fA-F]} or Unicode digits accepted by {@link Character#isDigit(char)}
+   * @return {@code true} strictly for ASCII {@code [0-9a-fA-F]}
    */
   static boolean isHexDigit(char ch) {
-    return ch < ASCII_LIMIT ? (ASCII_TABLE[ch] & MASK_HEX_DIGIT) != 0 : Character.isDigit(ch);
+    return ch < ASCII_LIMIT && (ASCII_TABLE[ch] & MASK_HEX_DIGIT) != 0;
   }
 }

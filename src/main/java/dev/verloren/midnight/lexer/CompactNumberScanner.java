@@ -85,14 +85,14 @@ final class CompactNumberScanner {
   private static void scanDecimalOrVersion(@NotNull CompactLexer lexer) {
     int end = lexer.endOffset;
     int pos = consumeDigits(lexer, lexer.position, end);
-    boolean isVersion = false;
+    int dots = 0;
 
-    while (pos < end && lexer.charAt(pos) == '.') {
+    while (dots < 2 && pos < end && lexer.charAt(pos) == '.') {
       if (pos + 1 < end && lexer.charAt(pos + 1) == '.') {
         // Range operator '..' follows; stop so '0..10' yields DECIMAL_LITERAL + RANGE.
         break;
       }
-      isVersion = true;
+      dots++;
       pos++;
       if (pos >= end || !CompactCharClassifier.isDigit(lexer.charAt(pos))) {
         pos = consumeMalformedVersionTail(lexer, pos, end);
@@ -102,13 +102,13 @@ final class CompactNumberScanner {
       pos = consumeDigits(lexer, pos, end);
     }
 
-    if (pos < end && CompactCharClassifier.isIdentifierStart(lexer.charAt(pos))) {
+    if (pos < end && CompactCharClassifier.isIdentifierStart(lexer.codePointAt(pos))) {
       pos = consumeMalformedVersionTail(lexer, pos, end);
       lexer.finishToken(pos, CompactTokenTypes.INVALID_VERSION);
       return;
     }
 
-    IElementType type = isVersion ? CompactTokenTypes.VERSION_LITERAL : CompactTokenTypes.DECIMAL_LITERAL;
+    IElementType type = dots > 0 ? CompactTokenTypes.VERSION_LITERAL : CompactTokenTypes.DECIMAL_LITERAL;
     lexer.finishToken(pos, type);
   }
 
@@ -122,10 +122,18 @@ final class CompactNumberScanner {
   private static int consumeMalformedVersionTail(@NotNull CompactLexer lexer, int pos, int end) {
     while (pos < end) {
       char ch = lexer.charAt(pos);
-      if (!CompactCharClassifier.isIdentifierPart(ch) && ch != '.') {
-        break;
+      if (ch < CompactCharClassifier.ASCII_LIMIT) {
+        if (!CompactCharClassifier.isIdentifierPart(ch) && ch != '.') {
+          break;
+        }
+        pos++;
+      } else {
+        int cp = lexer.codePointAt(pos);
+        if (!CompactCharClassifier.isIdentifierPart(cp)) {
+          break;
+        }
+        pos += Character.charCount(cp);
       }
-      pos++;
     }
     return pos;
   }

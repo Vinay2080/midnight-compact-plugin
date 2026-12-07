@@ -1,6 +1,7 @@
 package dev.verloren.midnight.lexer;
 
 import com.intellij.lexer.LexerBase;
+import com.intellij.psi.TokenType;
 import com.intellij.psi.tree.IElementType;
 import com.intellij.util.text.CharArrayUtil;
 import org.jetbrains.annotations.NotNull;
@@ -94,10 +95,14 @@ public final class CompactLexer extends LexerBase {
 
     tokenStart = position;
     char ch = charAt(position);
+    if (ch >= CompactCharClassifier.ASCII_LIMIT) {
+      advanceNonAscii(ch);
+      return;
+    }
     if (CompactCharClassifier.isWhitespace(ch)) {
       CompactTriviaScanner.scanWhitespace(this);
     } else if (CompactCharClassifier.isIdentifierStart(ch)) {
-      lexIdentifierOrKeyword();
+      lexIdentifierOrKeyword(position + 1);
     } else if (CompactCharClassifier.isDigit(ch)) {
       CompactNumberScanner.scan(this);
     } else if (ch == '"' || ch == '\'') {
@@ -128,6 +133,17 @@ public final class CompactLexer extends LexerBase {
     return chars != null ? chars[index] : buffer.charAt(index);
   }
 
+  int codePointAt(int index) {
+    char first = charAt(index);
+    if (Character.isHighSurrogate(first) && index + 1 < endOffset) {
+      char second = charAt(index + 1);
+      if (Character.isLowSurrogate(second)) {
+        return Character.toCodePoint(first, second);
+      }
+    }
+    return first;
+  }
+
   boolean hasDirectCharArray() {
     return chars != null;
   }
@@ -138,10 +154,35 @@ public final class CompactLexer extends LexerBase {
     this.tokenType = type;
   }
 
-  private void lexIdentifierOrKeyword() {
-    int pos = position + 1;
-    while (pos < endOffset && CompactCharClassifier.isIdentifierPart(charAt(pos))) {
-      pos++;
+  private void advanceNonAscii(char first) {
+    if (CompactCharClassifier.isWhitespace(first)) {
+      CompactTriviaScanner.scanWhitespace(this);
+      return;
+    }
+    int cp = codePointAt(position);
+    int charCount = Character.charCount(cp);
+    if (CompactCharClassifier.isIdentifierStart(cp)) {
+      lexIdentifierOrKeyword(position + charCount);
+    } else {
+      finishToken(position + charCount, TokenType.BAD_CHARACTER);
+    }
+  }
+
+  private void lexIdentifierOrKeyword(int pos) {
+    while (pos < endOffset) {
+      char ch = charAt(pos);
+      if (ch < CompactCharClassifier.ASCII_LIMIT) {
+        if (!CompactCharClassifier.isIdentifierPart(ch)) {
+          break;
+        }
+        pos++;
+      } else {
+        int cp = codePointAt(pos);
+        if (!CompactCharClassifier.isIdentifierPart(cp)) {
+          break;
+        }
+        pos += Character.charCount(cp);
+      }
     }
     finishToken(pos, CompactKeywordLookup.resolve(chars, buffer, tokenStart, pos));
   }
