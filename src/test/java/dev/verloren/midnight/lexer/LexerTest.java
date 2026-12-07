@@ -3,10 +3,68 @@ package dev.verloren.midnight.lexer;
 import com.intellij.psi.tree.IElementType;
 import org.junit.Test;
 
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public class LexerTest {
+
+  private static final Map<String, IElementType> EXPECTED_KEYWORDS = Map.ofEntries(
+          Map.entry("pragma", CompactTokenTypes.PRAGMA),
+          Map.entry("export", CompactTokenTypes.EXPORT),
+          Map.entry("from", CompactTokenTypes.FROM),
+          Map.entry("import", CompactTokenTypes.IMPORT),
+          Map.entry("module", CompactTokenTypes.MODULE),
+          Map.entry("prefix", CompactTokenTypes.PREFIX),
+          Map.entry("assert", CompactTokenTypes.ASSERT),
+          Map.entry("as", CompactTokenTypes.AS),
+          Map.entry("circuit", CompactTokenTypes.CIRCUIT),
+          Map.entry("const", CompactTokenTypes.CONST),
+          Map.entry("constructor", CompactTokenTypes.CONSTRUCTOR),
+          Map.entry("contract", CompactTokenTypes.CONTRACT),
+          Map.entry("default", CompactTokenTypes.DEFAULT),
+          Map.entry("disclose", CompactTokenTypes.DISCLOSE),
+          Map.entry("else", CompactTokenTypes.ELSE),
+          Map.entry("enum", CompactTokenTypes.ENUM),
+          Map.entry("fold", CompactTokenTypes.FOLD),
+          Map.entry("for", CompactTokenTypes.FOR),
+          Map.entry("if", CompactTokenTypes.IF),
+          Map.entry("implements", CompactTokenTypes.IMPLEMENTS),
+          Map.entry("include", CompactTokenTypes.INCLUDE),
+          Map.entry("ledger", CompactTokenTypes.LEDGER),
+          Map.entry("map", CompactTokenTypes.MAP),
+          Map.entry("new", CompactTokenTypes.NEW),
+          Map.entry("of", CompactTokenTypes.OF),
+          Map.entry("pad", CompactTokenTypes.PAD),
+          Map.entry("pure", CompactTokenTypes.PURE),
+          Map.entry("return", CompactTokenTypes.RETURN),
+          Map.entry("sealed", CompactTokenTypes.SEALED),
+          Map.entry("slice", CompactTokenTypes.SLICE),
+          Map.entry("struct", CompactTokenTypes.STRUCT),
+          Map.entry("type", CompactTokenTypes.TYPE),
+          Map.entry("witness", CompactTokenTypes.WITNESS),
+          Map.entry("emit", CompactTokenTypes.EMIT),
+          Map.entry("external", CompactTokenTypes.EXTERNAL),
+          Map.entry("let", CompactTokenTypes.LET),
+          Map.entry("true", CompactTokenTypes.TRUE),
+          Map.entry("false", CompactTokenTypes.FALSE)
+  );
+
+  private static final Map<String, IElementType> EXPECTED_BUILTIN_TYPES = Map.ofEntries(
+          Map.entry("Boolean", CompactTokenTypes.BOOLEAN_TYPE),
+          Map.entry("Bytes", CompactTokenTypes.BYTES_TYPE),
+          Map.entry("Field", CompactTokenTypes.FIELD_TYPE),
+          Map.entry("Opaque", CompactTokenTypes.OPAQUE_TYPE),
+          Map.entry("Uint", CompactTokenTypes.UINT_TYPE),
+          Map.entry("Vector", CompactTokenTypes.VECTOR_TYPE),
+          Map.entry("JubjubScalar", CompactTokenTypes.JUBJUB_SCALAR_TYPE),
+          Map.entry("Secp256k1Base", CompactTokenTypes.SECP256K1_BASE_TYPE),
+          Map.entry("Secp256k1Scalar", CompactTokenTypes.SECP256K1_SCALAR_TYPE)
+  );
 
   @Test
   public void lexesNotEqualOperator() {
@@ -138,5 +196,91 @@ public class LexerTest {
             CompactTokenTypes.IDENTIFIER, CompactTokenTypes.COLON, CompactTokenTypes.WHITE_SPACE,
             CompactTokenTypes.IDENTIFIER, CompactTokenTypes.WHITE_SPACE,
             CompactTokenTypes.RBRACE);
+  }
+
+  @Test
+  public void lexesAllKeywordsInSyncWithTokenSets() {
+    assertEquals(
+            Set.of(CompactTokenSets.KEYWORDS.getTypes()),
+            new HashSet<>(EXPECTED_KEYWORDS.values())
+    );
+    for (Map.Entry<String, IElementType> entry : EXPECTED_KEYWORDS.entrySet()) {
+      assertTokens(entry.getKey(), entry.getValue());
+    }
+  }
+
+  @Test
+  public void lexesAllBuiltinTypesInSyncWithTokenSets() {
+    assertEquals(
+            Set.of(CompactTokenSets.BUILTIN_TYPES.getTypes()),
+            new HashSet<>(EXPECTED_BUILTIN_TYPES.values())
+    );
+    for (Map.Entry<String, IElementType> entry : EXPECTED_BUILTIN_TYPES.entrySet()) {
+      assertTokens(entry.getKey(), entry.getValue());
+    }
+  }
+
+  @Test
+  public void lexesNearMissAndBoundaryIdentifiersAsIdentifiers() {
+    String[] identifiers = {
+            "a", "i", "x", "T", "_", "$", "_as", "$if",
+            "as1", "circuits", "constructorName", "constructors", "forall", "trueish",
+            "Uint8", "Fields", "Secp256k1", "Secp256k1Scalars",
+            "AS", "Circuit", "FIELD", "boolean", "uint", "vector", "secp256k1Scalar",
+            "bar", "go", "let_x", "zoo", "Alpha", "Result"
+    };
+    for (String identifier : identifiers) {
+      assertTokens(identifier, CompactTokenTypes.IDENTIFIER);
+    }
+  }
+
+  @Test
+  public void lexesSubSliceWithNonZeroStartOffset() {
+    String full = "ignored circuit Foo<Uint<8>> ignored";
+    int start = "ignored ".length();
+    int end = full.length() - " ignored".length();
+    CompactLexer lexer = new CompactLexer();
+    lexer.start(full, start, end, 0);
+
+    IElementType[] expected = {
+            CompactTokenTypes.CIRCUIT, CompactTokenTypes.WHITE_SPACE,
+            CompactTokenTypes.IDENTIFIER, CompactTokenTypes.LT,
+            CompactTokenTypes.UINT_TYPE, CompactTokenTypes.LT,
+            CompactTokenTypes.DECIMAL_LITERAL, CompactTokenTypes.GT, CompactTokenTypes.GT
+    };
+    int cursor = start;
+    for (IElementType type : expected) {
+      assertEquals(type, lexer.getTokenType());
+      assertEquals(cursor, lexer.getTokenStart());
+      assertTrue(lexer.getTokenEnd() > lexer.getTokenStart());
+      cursor = lexer.getTokenEnd();
+      lexer.advance();
+    }
+    assertEquals(end, cursor);
+    assertNull(lexer.getTokenType());
+  }
+
+  @Test
+  public void maintainsContiguousSpansAndStatelessness() {
+    String contract = """
+            pragma language_version >= 0.16.0;
+            // line comment
+            struct Pair<A, B> { first: A, second: B }
+            export circuit check(x: Uint<8>, flag: Boolean): Field {
+              let res = disclose(x as Field) + 0x0a;
+              return res;
+            }
+            """;
+    CompactLexer lexer = new CompactLexer();
+    lexer.start(contract, 0, contract.length(), 0);
+    int expectedStart = 0;
+    while (lexer.getTokenType() != null) {
+      assertEquals(0, lexer.getState());
+      assertEquals(expectedStart, lexer.getTokenStart());
+      assertTrue("Token must advance strictly", lexer.getTokenEnd() > lexer.getTokenStart());
+      expectedStart = lexer.getTokenEnd();
+      lexer.advance();
+    }
+    assertEquals(contract.length(), expectedStart);
   }
 }

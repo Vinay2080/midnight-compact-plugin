@@ -6,8 +6,6 @@ import com.intellij.psi.tree.IElementType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
-
 /**
  * Handwritten, stateless lexer for the Compact smart contract language.
  *
@@ -18,65 +16,14 @@ import java.util.Map;
  * <p><b>Lexing Strategy:</b>
  * <ul>
  *   <li><b>Statelessness:</b> Returns {@code 0} for {@link #getState()} because Compact tokenization is context-free at the lexical level.</li>
- *   <li><b>Identifiers & Keywords:</b> Scans alphanumeric words and disambiguate against static lookup maps ({@code KEYWORDS}, {@code BUILTIN_TYPES}, {@code BOOLEAN_LITERALS}).</li>
- *   <li><b>Numerics & SemVer:</b> Parses numeric literals (0x hex, 0b binary, 0o octal, decimal) and semantic version literals (e.g., in {@code pragma} statements).</li>
+ *   <li><b>Identifiers &amp; Keywords:</b> Scans identifier words and delegates classification to {@link CompactKeywordLookup}.</li>
+ *   <li><b>Numerics &amp; SemVer:</b> Parses numeric literals (0x hex, 0b binary, 0o octal, decimal) and semantic version literals (e.g., in {@code pragma} statements).</li>
  *   <li><b>Comments:</b> Line comments ({@code //}) and block comments ({@code /* ... *&#47;}). Rejects nested block comments as {@link CompactTokenTypes#UNTERMINATED_BLOCK_COMMENT}.</li>
  * </ul>
  * </p>
  */
 public final class CompactLexer extends LexerBase {
 
-  private static final Map<String, IElementType> KEYWORDS = Map.ofEntries(
-          Map.entry("pragma", CompactTokenTypes.PRAGMA),
-          Map.entry("export", CompactTokenTypes.EXPORT),
-          Map.entry("from", CompactTokenTypes.FROM),
-          Map.entry("import", CompactTokenTypes.IMPORT),
-          Map.entry("module", CompactTokenTypes.MODULE),
-          Map.entry("prefix", CompactTokenTypes.PREFIX),
-          Map.entry("assert", CompactTokenTypes.ASSERT),
-          Map.entry("as", CompactTokenTypes.AS),
-          Map.entry("circuit", CompactTokenTypes.CIRCUIT),
-          Map.entry("const", CompactTokenTypes.CONST),
-          Map.entry("constructor", CompactTokenTypes.CONSTRUCTOR),
-          Map.entry("contract", CompactTokenTypes.CONTRACT),
-          Map.entry("default", CompactTokenTypes.DEFAULT),
-          Map.entry("disclose", CompactTokenTypes.DISCLOSE),
-          Map.entry("else", CompactTokenTypes.ELSE),
-          Map.entry("enum", CompactTokenTypes.ENUM),
-          Map.entry("fold", CompactTokenTypes.FOLD),
-          Map.entry("for", CompactTokenTypes.FOR),
-          Map.entry("if", CompactTokenTypes.IF),
-          Map.entry("implements", CompactTokenTypes.IMPLEMENTS),
-          Map.entry("include", CompactTokenTypes.INCLUDE),
-          Map.entry("ledger", CompactTokenTypes.LEDGER),
-          Map.entry("map", CompactTokenTypes.MAP),
-          Map.entry("new", CompactTokenTypes.NEW),
-          Map.entry("of", CompactTokenTypes.OF),
-          Map.entry("pad", CompactTokenTypes.PAD),
-          Map.entry("pure", CompactTokenTypes.PURE),
-          Map.entry("return", CompactTokenTypes.RETURN),
-          Map.entry("sealed", CompactTokenTypes.SEALED),
-          Map.entry("slice", CompactTokenTypes.SLICE),
-          Map.entry("struct", CompactTokenTypes.STRUCT),
-          Map.entry("type", CompactTokenTypes.TYPE),
-          Map.entry("witness", CompactTokenTypes.WITNESS),
-          Map.entry("emit", CompactTokenTypes.EMIT),
-          Map.entry("external", CompactTokenTypes.EXTERNAL),
-          Map.entry("let", CompactTokenTypes.LET),
-          Map.entry("true", CompactTokenTypes.TRUE),
-          Map.entry("false", CompactTokenTypes.FALSE)
-  );
-  private static final Map<String, IElementType> BUILTIN_TYPES = Map.ofEntries(
-          Map.entry("Boolean", CompactTokenTypes.BOOLEAN_TYPE),
-          Map.entry("Bytes", CompactTokenTypes.BYTES_TYPE),
-          Map.entry("Field", CompactTokenTypes.FIELD_TYPE),
-          Map.entry("Opaque", CompactTokenTypes.OPAQUE_TYPE),
-          Map.entry("Uint", CompactTokenTypes.UINT_TYPE),
-          Map.entry("Vector", CompactTokenTypes.VECTOR_TYPE),
-          Map.entry("JubjubScalar", CompactTokenTypes.JUBJUB_SCALAR_TYPE),
-          Map.entry("Secp256k1Base", CompactTokenTypes.SECP256K1_BASE_TYPE),
-          Map.entry("Secp256k1Scalar", CompactTokenTypes.SECP256K1_SCALAR_TYPE)
-  );
   private CharSequence buffer = "";
   private int endOffset;
   private int position;
@@ -232,21 +179,7 @@ public final class CompactLexer extends LexerBase {
       position++;
     } while (position < endOffset && isIdentifierPart(buffer.charAt(position)));
 
-    String text = buffer.subSequence(tokenStart, position).toString();
-
-    IElementType token = KEYWORDS.get(text);
-
-    if (token != null) {
-      finish(token);
-      return;
-    }
-
-    token = BUILTIN_TYPES.get(text);
-    if (token != null) {
-      finish(token);
-      return;
-    }
-    finish(CompactTokenTypes.IDENTIFIER);
+    finish(CompactKeywordLookup.resolve(buffer, tokenStart, position));
   }
 
   private void lexNumberOrVersion() {
