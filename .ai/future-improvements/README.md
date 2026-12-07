@@ -9,7 +9,7 @@
 
 | Topic | Subsystem | Priority | Risk | Document |
 | :--- | :--- | :--- | :--- | :--- |
-| **Lexer Performance & Upstream Parity** | `dev.verloren.midnight.lexer` | Low / Medium | Low (if token stream is unchanged) | [`lexer-optimizations-and-parity.md`](lexer-optimizations-and-parity.md) |
+| **Lexer Performance & Upstream Parity** *(Completed)* | `dev.verloren.midnight.lexer` | Low / Medium | Low (if token stream is unchanged) | [`lexer-optimizations-and-parity.md`](lexer-optimizations-and-parity.md) |
 
 ---
 

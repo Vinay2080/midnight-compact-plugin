@@ -1,6 +1,6 @@
 # Lexer Optimizations & Upstream Parity Improvements
 
-- **Status:** Planned (Backlog)
+- **Status:** Completed (2026-12-07 — Phases 1–3 merged)
 - **Target Component:** [`CompactLexer.java`](../../src/main/java/dev/verloren/midnight/lexer/CompactLexer.java)
 - **Upstream Reference:** [`references/lexer.ss`](../../references/lexer.ss)
 - **Related ADR / KB:** [`ADR-001`](../decisions/ADR-001-handwritten-lexer-and-parser.md), [`2026-10-01-lexer-bad-character-double-advancement.md`](../bugs/2026-10-01-lexer-bad-character-double-advancement.md)
