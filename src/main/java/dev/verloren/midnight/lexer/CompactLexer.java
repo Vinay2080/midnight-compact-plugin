@@ -16,7 +16,8 @@ import org.jetbrains.annotations.Nullable;
  * <p><b>Lexing Strategy:</b>
  * <ul>
  *   <li><b>Statelessness:</b> Returns {@code 0} for {@link #getState()} because Compact tokenization is context-free at the lexical level.</li>
- *   <li><b>Identifiers &amp; Keywords:</b> Scans identifier words and delegates classification to {@link CompactKeywordLookup}.</li>
+ *   <li><b>ASCII Classification:</b> Uses {@link CompactCharClassifier} bitmask lookups for whitespace, identifiers, and digits before falling back to Unicode {@link Character} checks.</li>
+ *   <li><b>Identifiers &amp; Keywords:</b> Scans identifier words and delegates zero-allocation classification to {@link CompactKeywordLookup}.</li>
  *   <li><b>Numerics &amp; SemVer:</b> Parses numeric literals (0x hex, 0b binary, 0o octal, decimal) and semantic version literals (e.g., in {@code pragma} statements).</li>
  *   <li><b>Comments:</b> Line comments ({@code //}) and block comments ({@code /* ... *&#47;}). Rejects nested block comments as {@link CompactTokenTypes#UNTERMINATED_BLOCK_COMMENT}.</li>
  * </ul>
@@ -75,17 +76,17 @@ public final class CompactLexer extends LexerBase {
     tokenStart = position;
     char ch = buffer.charAt(position);
 
-    if (Character.isWhitespace(ch)) {
+    if (CompactCharClassifier.isWhitespace(ch)) {
       lexWhitespace();
       return;
     }
 
-    if (isIdentifierStart(ch)) {
+    if (CompactCharClassifier.isIdentifierStart(ch)) {
       lexIdentifierOrKeyword();
       return;
     }
 
-    if (Character.isDigit(ch)) {
+    if (CompactCharClassifier.isDigit(ch)) {
       lexNumberOrVersion();
       return;
     }
@@ -164,20 +165,16 @@ public final class CompactLexer extends LexerBase {
   }
 
   private void lexWhitespace() {
-    while (position < endOffset && Character.isWhitespace(buffer.charAt(position))) {
+    while (position < endOffset && CompactCharClassifier.isWhitespace(buffer.charAt(position))) {
       position++;
     }
     finish(TokenType.WHITE_SPACE);
   }
 
-  private static boolean isIdentifierStart(char ch) {
-    return Character.isLetter(ch) || ch == '_' || ch == '$';
-  }
-
   private void lexIdentifierOrKeyword() {
     do {
       position++;
-    } while (position < endOffset && isIdentifierPart(buffer.charAt(position)));
+    } while (position < endOffset && CompactCharClassifier.isIdentifierPart(buffer.charAt(position)));
 
     finish(CompactKeywordLookup.resolve(buffer, tokenStart, position));
   }
@@ -191,7 +188,7 @@ public final class CompactLexer extends LexerBase {
 
       position += 2;
 
-      while (position < endOffset && isHexDigit(buffer.charAt(position))) {
+      while (position < endOffset && CompactCharClassifier.isHexDigit(buffer.charAt(position))) {
         position++;
       }
 
@@ -244,7 +241,7 @@ public final class CompactLexer extends LexerBase {
       isVersion = true;
       position++;
 
-      if (position >= endOffset || !Character.isDigit(buffer.charAt(position))) {
+      if (position >= endOffset || !CompactCharClassifier.isDigit(buffer.charAt(position))) {
         consumeMalformedVersionTail();
         finish(CompactTokenTypes.INVALID_VERSION);
         return;
@@ -253,7 +250,7 @@ public final class CompactLexer extends LexerBase {
       consumeDigits();
     }
 
-    if (position < endOffset && isIdentifierStart(buffer.charAt(position))) {
+    if (position < endOffset && CompactCharClassifier.isIdentifierStart(buffer.charAt(position))) {
       consumeMalformedVersionTail();
       finish(CompactTokenTypes.INVALID_VERSION);
       return;
@@ -473,18 +470,8 @@ public final class CompactLexer extends LexerBase {
     this.tokenType = tokenType;
   }
 
-  private static boolean isIdentifierPart(char ch) {
-    return Character.isLetterOrDigit(ch) || ch == '_' || ch == '$';
-  }
-
-  private static boolean isHexDigit(char ch) {
-    return Character.isDigit(ch)
-            || (ch >= 'a' && ch <= 'f')
-            || (ch >= 'A' && ch <= 'F');
-  }
-
   private void consumeDigits() {
-    while (position < endOffset && Character.isDigit(buffer.charAt(position))) {
+    while (position < endOffset && CompactCharClassifier.isDigit(buffer.charAt(position))) {
       position++;
     }
   }
@@ -492,7 +479,7 @@ public final class CompactLexer extends LexerBase {
   private void consumeMalformedVersionTail() {
     while (position < endOffset) {
       char ch = buffer.charAt(position);
-      if (!isIdentifierPart(ch) && ch != '.') {
+      if (!CompactCharClassifier.isIdentifierPart(ch) && ch != '.') {
         return;
       }
       position++;
