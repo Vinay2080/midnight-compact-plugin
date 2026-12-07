@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added
+- Added instant syntax highlighting for escape sequences (including standard escapes, hex escapes, Unicode escapes, and invalid escapes) inside string literals directly in the editor.
+- Added full Unicode identifier support (including supplementary Unicode letters and combining marks) matching the upstream Compact compiler specification.
+
+### Changed
+- Optimized source tokenization and keyword recognition to avoid unnecessary text allocations and speed up syntax highlighting and parsing on large Compact contracts.
+
+### Fixed
+- Fixed numeric and version literal scanning to enforce strict ASCII digits, reject invalid multi-segment version literals (such as `1.2.3.4`), and flag malformed version tokens clearly in the editor.
+
 ## [1.5.0] - 2026-12-07
 
 ### Added
