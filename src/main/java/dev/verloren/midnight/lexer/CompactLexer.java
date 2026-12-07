@@ -1,33 +1,50 @@
 package dev.verloren.midnight.lexer;
 
 import com.intellij.lexer.LexerBase;
-import com.intellij.psi.TokenType;
 import com.intellij.psi.tree.IElementType;
+import com.intellij.util.text.CharArrayUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Handwritten, stateless lexer for the Compact smart contract language.
+ * Handwritten, stateless lexer coordinator for the Compact smart contract language.
  *
- * <p>Extends IntelliJ's {@link LexerBase} and tokenizes an input character buffer
- * into atomic {@link IElementType} tokens. The lexer is invoked during syntax highlighting,
- * AST building, and word scanning for Find Usages.</p>
+ * <p>Extends IntelliJ's {@link LexerBase} and tokenizes an input character buffer into atomic
+ * {@link IElementType} tokens for AST construction ({@code CompactParserDefinition}), Tier-1 syntax
+ * highlighting ({@code CompactSyntaxHighlighter}), word indexing ({@code DefaultWordsScanner}),
+ * and rename validation ({@code CompactNamesValidator}).</p>
  *
- * <p><b>Lexing Strategy:</b>
+ * <h3>Lexing &amp; Delegation Architecture</h3>
+ * <pre>
+ *   CompactLexer.advance()
+ *     ├── CompactCharClassifier   ──► byte[128] ASCII bitmask + Unicode fallback
+ *     ├── CompactKeywordLookup    ──► zero-allocation Phase B keyword/type dispatch
+ *     ├── CompactNumberScanner    ──► hex / binary / octal / decimal / SemVer / '..' guard
+ *     ├── CompactTriviaScanner    ──► whitespace, strings, '//' and '/* ... *&#47;' comments
+ *     └── CompactOperatorScanner  ──► multi-char operators and '.', '..', '...'
+ * </pre>
+ *
  * <ul>
- *   <li><b>Statelessness:</b> Returns {@code 0} for {@link #getState()} because Compact tokenization is context-free at the lexical level.</li>
- *   <li><b>ASCII Classification:</b> Uses {@link CompactCharClassifier} bitmask lookups for whitespace, identifiers, and digits before falling back to Unicode {@link Character} checks.</li>
- *   <li><b>Identifiers &amp; Keywords:</b> Scans identifier words and delegates zero-allocation classification to {@link CompactKeywordLookup}.</li>
- *   <li><b>Numerics &amp; SemVer:</b> Parses numeric literals (0x hex, 0b binary, 0o octal, decimal) and semantic version literals (e.g., in {@code pragma} statements).</li>
- *   <li><b>Comments:</b> Line comments ({@code //}) and block comments ({@code /* ... *&#47;}). Rejects nested block comments as {@link CompactTokenTypes#UNTERMINATED_BLOCK_COMMENT}.</li>
+ *   <li><b>Fast Buffer Access:</b> Extracts a direct {@code char[]} via
+ *       {@link CharArrayUtil#fromSequenceWithoutCopying(CharSequence)} when contiguous, falling
+ *       back transparently to {@link CharSequence#charAt(int)} on rope/gap-buffer documents.</li>
+ *   <li><b>Sub-Slice Safety:</b> Never assumes {@code startOffset == 0} or {@code endOffset == buffer.length()},
+ *       preserving incremental highlighting invariants on editor sub-slices.</li>
+ *   <li><b>Statelessness:</b> Always returns {@code 0} from {@link #getState()}.</li>
  * </ul>
- * </p>
+ *
+ * @see CompactCharClassifier
+ * @see CompactKeywordLookup
+ * @see CompactNumberScanner
+ * @see CompactTriviaScanner
+ * @see CompactOperatorScanner
  */
 public final class CompactLexer extends LexerBase {
 
   private CharSequence buffer = "";
-  private int endOffset;
-  private int position;
+  private char @Nullable [] chars;
+  int endOffset;
+  int position;
   private int tokenStart;
   private int tokenEnd;
   private IElementType tokenType;
@@ -35,6 +52,8 @@ public final class CompactLexer extends LexerBase {
   @Override
   public void start(@NotNull CharSequence buffer, int startOffset, int endOffset, int initialState) {
     this.buffer = buffer;
+    char[] candidate = CharArrayUtil.fromSequenceWithoutCopying(buffer);
+    this.chars = candidate != null && candidate.length >= endOffset ? candidate : null;
     this.endOffset = endOffset;
     this.position = startOffset;
     this.tokenStart = startOffset;
@@ -74,83 +93,24 @@ public final class CompactLexer extends LexerBase {
     }
 
     tokenStart = position;
-    char ch = buffer.charAt(position);
-
+    char ch = charAt(position);
     if (CompactCharClassifier.isWhitespace(ch)) {
-      lexWhitespace();
-      return;
-    }
-
-    if (CompactCharClassifier.isIdentifierStart(ch)) {
+      CompactTriviaScanner.scanWhitespace(this);
+    } else if (CompactCharClassifier.isIdentifierStart(ch)) {
       lexIdentifierOrKeyword();
-      return;
-    }
-
-    if (CompactCharClassifier.isDigit(ch)) {
-      lexNumberOrVersion();
-      return;
-    }
-
-    if (ch == '"' || ch == '\'') {
-      lexString(ch);
-      return;
-    }
-    switch (ch) {
-      case ';':
-        finishHelper(CompactTokenTypes.SEMICOLON);
-        return;
-      case '(':
-        finishHelper(CompactTokenTypes.LPAREN);
-        return;
-      case ')':
-        finishHelper(CompactTokenTypes.RPAREN);
-        return;
-      case ',':
-        finishHelper(CompactTokenTypes.COMMA);
-        return;
-      case '[':
-        finishHelper(CompactTokenTypes.LBRACKET);
-        return;
-      case ']':
-        finishHelper(CompactTokenTypes.RBRACKET);
-        return;
-      case '{':
-        finishHelper(CompactTokenTypes.LBRACE);
-        return;
-      case '}':
-        finishHelper(CompactTokenTypes.RBRACE);
-        return;
-      case ':':
-        finishHelper(CompactTokenTypes.COLON);
-        return;
-      case '?':
-        finishHelper(CompactTokenTypes.QUESTION);
-        return;
-      case '%':
-        finishHelper(CompactTokenTypes.PERCENT);
-        return;
-      case '*':
-        finishHelper(CompactTokenTypes.STAR);
-        return;
-      case '#':
-        finishHelper(CompactTokenTypes.HASH);
-        return;
-      case '/':
-        lexComment();
-        return;
-      case '>':
-      case '<':
-      case '!':
-      case '&':
-      case '|':
-      case '=':
-      case '+':
-      case '-':
-      case '.':
-        lexOperator();
-        return;
-      default:
-        finishHelper(CompactTokenTypes.BAD_CHARACTER);
+    } else if (CompactCharClassifier.isDigit(ch)) {
+      CompactNumberScanner.scan(this);
+    } else if (ch == '"' || ch == '\'') {
+      CompactTriviaScanner.scanString(this, ch);
+    } else if (ch == '/') {
+      CompactTriviaScanner.scanSlashOrComment(this);
+    } else {
+      IElementType single = singleCharToken(ch);
+      if (single != null) {
+        finishToken(position + 1, single);
+      } else {
+        CompactOperatorScanner.scan(this, ch);
+      }
     }
   }
 
@@ -164,327 +124,44 @@ public final class CompactLexer extends LexerBase {
     return endOffset;
   }
 
-  private void lexWhitespace() {
-    while (position < endOffset && CompactCharClassifier.isWhitespace(buffer.charAt(position))) {
-      position++;
-    }
-    finish(TokenType.WHITE_SPACE);
+  char charAt(int index) {
+    return chars != null ? chars[index] : buffer.charAt(index);
+  }
+
+  boolean hasDirectCharArray() {
+    return chars != null;
+  }
+
+  void finishToken(int nextPosition, @NotNull IElementType type) {
+    this.position = nextPosition;
+    this.tokenEnd = nextPosition;
+    this.tokenType = type;
   }
 
   private void lexIdentifierOrKeyword() {
-    do {
-      position++;
-    } while (position < endOffset && CompactCharClassifier.isIdentifierPart(buffer.charAt(position)));
-
-    finish(CompactKeywordLookup.resolve(buffer, tokenStart, position));
+    int pos = position + 1;
+    while (pos < endOffset && CompactCharClassifier.isIdentifierPart(charAt(pos))) {
+      pos++;
+    }
+    finishToken(pos, CompactKeywordLookup.resolve(chars, buffer, tokenStart, pos));
   }
 
-  private void lexNumberOrVersion() {
-
-    // Hex: 0x...
-    if (buffer.charAt(position) == '0'
-            && position + 1 < endOffset
-            && (buffer.charAt(position + 1) == 'x' || buffer.charAt(position + 1) == 'X')) {
-
-      position += 2;
-
-      while (position < endOffset && CompactCharClassifier.isHexDigit(buffer.charAt(position))) {
-        position++;
-      }
-
-      finish(CompactTokenTypes.HEX_LITERAL);
-      return;
-    }
-
-    // Binary: 0b...
-    if (buffer.charAt(position) == '0'
-            && position + 1 < endOffset
-            && (buffer.charAt(position + 1) == 'b' || buffer.charAt(position + 1) == 'B')) {
-
-      position += 2;
-
-      while (position < endOffset
-              && (buffer.charAt(position) == '0' || buffer.charAt(position) == '1')) {
-        position++;
-      }
-
-      finish(CompactTokenTypes.BINARY_LITERAL);
-      return;
-    }
-
-    // Octal: 0o... or 0O...
-    if (buffer.charAt(position) == '0'
-            && position + 1 < endOffset
-            && (buffer.charAt(position + 1) == 'o' || buffer.charAt(position + 1) == 'O')) {
-
-      position += 2;
-
-      while (position < endOffset
-              && (buffer.charAt(position) >= '0' && buffer.charAt(position) <= '7')) {
-        position++;
-      }
-
-      finish(CompactTokenTypes.OCTAL_LITERAL);
-      return;
-    }
-
-    // Consume decimal digits
-    consumeDigits();
-
-    boolean isVersion = false;
-
-    while (position < endOffset && buffer.charAt(position) == '.') {
-      if (position + 1 < endOffset && buffer.charAt(position + 1) == '.') {
-        // Range operator '. .' follows - stop parsing decimal/version number here!
-        break;
-      }
-      isVersion = true;
-      position++;
-
-      if (position >= endOffset || !CompactCharClassifier.isDigit(buffer.charAt(position))) {
-        consumeMalformedVersionTail();
-        finish(CompactTokenTypes.INVALID_VERSION);
-        return;
-      }
-
-      consumeDigits();
-    }
-
-    if (position < endOffset && CompactCharClassifier.isIdentifierStart(buffer.charAt(position))) {
-      consumeMalformedVersionTail();
-      finish(CompactTokenTypes.INVALID_VERSION);
-      return;
-    }
-
-    if (isVersion) {
-      finish(CompactTokenTypes.VERSION_LITERAL);
-      return;
-    }
-
-    finish(CompactTokenTypes.DECIMAL_LITERAL);
+  private static @Nullable IElementType singleCharToken(char ch) {
+    return switch (ch) {
+      case ';' -> CompactTokenTypes.SEMICOLON;
+      case '(' -> CompactTokenTypes.LPAREN;
+      case ')' -> CompactTokenTypes.RPAREN;
+      case ',' -> CompactTokenTypes.COMMA;
+      case '[' -> CompactTokenTypes.LBRACKET;
+      case ']' -> CompactTokenTypes.RBRACKET;
+      case '{' -> CompactTokenTypes.LBRACE;
+      case '}' -> CompactTokenTypes.RBRACE;
+      case ':' -> CompactTokenTypes.COLON;
+      case '?' -> CompactTokenTypes.QUESTION;
+      case '%' -> CompactTokenTypes.PERCENT;
+      case '*' -> CompactTokenTypes.STAR;
+      case '#' -> CompactTokenTypes.HASH;
+      default -> null;
+    };
   }
-
-  private void lexString(char quote) {
-    position++; // consume opening quote
-
-    while (position < endOffset) {
-      char ch = buffer.charAt(position);
-
-      // Handle escape sequences
-      if (ch == '\\') {
-        position++;
-
-        // '\' at end of file -> unterminated string
-        if (position >= endOffset) {
-          finish(CompactTokenTypes.UNTERMINATED_STRING);
-          return;
-        }
-
-        position++; // consume escaped character
-        continue;
-      }
-
-      // Closing quote
-      if (ch == quote) {
-        position++;
-        finish(CompactTokenTypes.STRING_LITERAL);
-        return;
-      }
-
-      // Newline before closing quote -> invalid
-      if (ch == '\n' || ch == '\r') {
-        finish(CompactTokenTypes.UNTERMINATED_STRING);
-        return;
-      }
-
-      position++;
-    }
-
-    // EOF before closing quote
-    finish(CompactTokenTypes.UNTERMINATED_STRING);
-  }
-
-  private void finishHelper(IElementType tokenType) {
-    position++;
-    finish(tokenType);
-  }
-
-  private void lexComment() {
-    position++; // consume '/'
-
-    if (position >= endOffset) {
-      finish(CompactTokenTypes.SLASH);
-      return;
-    }
-
-    char ch = buffer.charAt(position);
-
-    // Line comment: //
-    if (ch == '/') {
-
-      do {
-        position++;
-      } while (position < endOffset
-              && buffer.charAt(position) != '\n'
-              && buffer.charAt(position) != '\r');
-
-      finish(CompactTokenTypes.LINE_COMMENT);
-      return;
-    }
-
-    // Block comment: /* ... */
-    if (ch == '*') {
-      position++;
-
-      while (position < endOffset) {
-
-        // Nested block comments are invalid.
-        if (buffer.charAt(position) == '/'
-                && position + 1 < endOffset
-                && buffer.charAt(position + 1) == '*') {
-
-          finish(CompactTokenTypes.UNTERMINATED_BLOCK_COMMENT);
-          return;
-        }
-
-        if (buffer.charAt(position) == '*'
-                && position + 1 < endOffset
-                && buffer.charAt(position + 1) == '/') {
-
-          position += 2;
-          finish(CompactTokenTypes.BLOCK_COMMENT);
-          return;
-        }
-
-        position++;
-      }
-
-      // Unterminated block comment.
-      finish(CompactTokenTypes.UNTERMINATED_BLOCK_COMMENT);
-      return;
-    }
-
-    // Bare '/' is SLASH operator
-    finish(CompactTokenTypes.SLASH);
-  }
-
-  private void lexOperator() {
-    char ch = buffer.charAt(position);
-
-    switch (ch) {
-      case '>':
-        position++;
-        if (position < endOffset && buffer.charAt(position) == '=') {
-          finishHelper(CompactTokenTypes.GTE);
-        } else {
-          finish(CompactTokenTypes.GT);
-        }
-        return;
-
-      case '<':
-        position++;
-        if (position < endOffset && buffer.charAt(position) == '=') {
-          finishHelper(CompactTokenTypes.LTE);
-        } else {
-          finish(CompactTokenTypes.LT);
-        }
-        return;
-
-      case '!':
-        position++;
-        if (position < endOffset && buffer.charAt(position) == '=') {
-          finishHelper(CompactTokenTypes.NEQ);
-        } else {
-          finish(CompactTokenTypes.NOT);
-        }
-        return;
-
-      case '&':
-        position++;
-        if (position < endOffset && buffer.charAt(position) == '&') {
-          finishHelper(CompactTokenTypes.ANDAND);
-        } else {
-          finish(TokenType.BAD_CHARACTER);
-        }
-        return;
-
-      case '|':
-        position++;
-        if (position < endOffset && buffer.charAt(position) == '|') {
-          finishHelper(CompactTokenTypes.OROR);
-        } else {
-          finish(TokenType.BAD_CHARACTER);
-        }
-        return;
-
-      case '=':
-        position++;
-
-        if (position < endOffset && buffer.charAt(position) == '=') {
-          finishHelper(CompactTokenTypes.EQEQ);
-        } else if (position < endOffset && buffer.charAt(position) == '>') {
-          finishHelper(CompactTokenTypes.ARROW);
-        } else {
-          finish(CompactTokenTypes.ASSIGN);
-        }
-        return;
-
-      case '+':
-        position++;
-        if (position < endOffset && buffer.charAt(position) == '=') {
-          finishHelper(CompactTokenTypes.PLUS_ASSIGN);
-        } else {
-          finish(CompactTokenTypes.PLUS);
-        }
-        return;
-
-      case '-':
-        position++;
-        if (position < endOffset && buffer.charAt(position) == '=') {
-          finishHelper(CompactTokenTypes.MINUS_ASSIGN);
-        } else {
-          finish(CompactTokenTypes.MINUS);
-        }
-        return;
-      case '.':
-        position++;
-        if (position < endOffset && buffer.charAt(position) == '.') {
-          if (position + 1 < endOffset && buffer.charAt(position + 1) == '.') {
-            position += 2;
-            finish(CompactTokenTypes.SPREAD);
-          } else {
-            finishHelper(CompactTokenTypes.RANGE);
-          }
-        } else {
-          finish(CompactTokenTypes.DOT);
-        }
-        return;
-      default:
-        position++;
-        finish(TokenType.BAD_CHARACTER);
-    }
-  }
-
-  private void finish(IElementType tokenType) {
-    tokenEnd = position;
-    this.tokenType = tokenType;
-  }
-
-  private void consumeDigits() {
-    while (position < endOffset && CompactCharClassifier.isDigit(buffer.charAt(position))) {
-      position++;
-    }
-  }
-
-  private void consumeMalformedVersionTail() {
-    while (position < endOffset) {
-      char ch = buffer.charAt(position);
-      if (!CompactCharClassifier.isIdentifierPart(ch) && ch != '.') {
-        return;
-      }
-      position++;
-    }
-  }
-
 }
-

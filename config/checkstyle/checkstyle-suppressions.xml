@@ -7,7 +7,6 @@
 
     <suppress checks="FileLength" files="CompactResolveUtil\.java"/>
     <suppress checks="FileLength" files="CompactHighlightingAnnotator\.java"/>
-    <suppress checks="FileLength" files="CompactLexer\.java"/>
     <suppress checks="FileLength" files="CompactParameterInfoHandler\.java"/>
 
     <!-- Method length suppressions for all test suites and utilities -->
@@ -17,7 +16,6 @@
     <!-- Phase 1 Method Length Legacy Baseline: Pre-existing legacy methods pending SRP extraction in Phase 3 & 4 -->
     <suppress checks="MethodLength" files="CompactHighlightingAnnotator\.java"/>
     <suppress checks="MethodLength" files="CompactResolveUtil\.java"/>
-    <suppress checks="MethodLength" files="CompactLexer\.java"/>
     <suppress checks="MethodLength" files="CompactParameterInfoHandler\.java"/>
     <suppress checks="MethodLength" files="CompactCompilerOutputParser\.java"/>
     <suppress checks="MethodLength" files="CompactExternalAnnotator\.java"/>
