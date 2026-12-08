@@ -1,22 +1,40 @@
 package dev.verloren.midnight.lexer;
 
+import com.intellij.lexer.Lexer;
 import com.intellij.psi.TokenType;
 import com.intellij.psi.tree.IElementType;
+import com.intellij.util.text.CharArrayCharSequence;
+import dev.verloren.midnight.highlighter.CompactSyntaxHighlighter;
+import org.jetbrains.annotations.NotNull;
 import org.junit.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
  * Concrete regression and boundary tests for Phase 3 lexer parity:
  * strict ASCII numeric/hex digits, UAX #31 and surrogate-pair identifiers,
- * split/unpaired surrogate safety, and 3-component SemVer version boundaries.
+ * split/unpaired surrogate safety, 3-component SemVer boundaries,
+ * lexer instance reuse across buffer types, and repository corpus verification.
  */
 public class CompactLexerPhase3Test {
+
+  private static final Set<IElementType> UNEXPECTED_CORPUS_TOKENS = Set.of(
+          TokenType.BAD_CHARACTER,
+          CompactTokenTypes.INVALID_VERSION,
+          CompactTokenTypes.UNTERMINATED_STRING,
+          CompactTokenTypes.UNTERMINATED_BLOCK_COMMENT
+  );
 
   private record TokenSpan(IElementType type, int start, int end, String text) {
   }
@@ -110,6 +128,19 @@ public class CompactLexerPhase3Test {
       }
       String input = sb.toString();
       List<TokenSpan> spans = lexAll(input, 0, input.length());
+      List<TokenSpan> fromArray = lexAll(new CharArrayCharSequence(input.toCharArray()), 0, input.length());
+      List<TokenSpan> fromFallback = lexAll(new NonArrayCharSequence(input), 0, input.length());
+      assertEquals("Array mismatch on trial " + trial, spans, fromArray);
+      assertEquals("Fallback mismatch on trial " + trial, spans, fromFallback);
+
+      if (input.length() > 3) {
+        int sliceStart = 1 + random.nextInt(Math.max(1, input.length() / 3));
+        int sliceEnd = sliceStart + random.nextInt(input.length() - sliceStart);
+        List<TokenSpan> sliceString = lexAll(input, sliceStart, sliceEnd);
+        List<TokenSpan> sliceFallback = lexAll(new NonArrayCharSequence(input), sliceStart, sliceEnd);
+        assertEquals("Sub-slice fallback mismatch on trial " + trial, sliceString, sliceFallback);
+      }
+
       int cursor = 0;
       StringBuilder rebuilt = new StringBuilder();
       for (TokenSpan span : spans) {
@@ -121,6 +152,92 @@ public class CompactLexerPhase3Test {
       assertEquals(input.length(), cursor);
       assertEquals(input, rebuilt.toString());
     }
+  }
+
+  @Test
+  public void reusedLexerResetsDirectArrayStateAcrossBufferTypes() {
+    CompactLexer lexer = new CompactLexer();
+
+    // 1. Long char[]-backed buffer
+    String first = "export circuit alpha(): Field { return 42; }";
+    lexer.start(new CharArrayCharSequence(first.toCharArray()), 0, first.length(), 0);
+    assertTrue(lexer.hasDirectCharArray());
+    assertEquals(first, reconstructText(lexer));
+
+    // 2. Reuse same instance on shorter NonArrayCharSequence — must drop stale chars[]
+    String second = "let \uD835\uDC1A = 1;";
+    lexer.start(new NonArrayCharSequence(second), 0, second.length(), 0);
+    assertFalse(lexer.hasDirectCharArray());
+    assertEquals(second, reconstructText(lexer));
+
+    // 3. Reuse on non-zero sub-slice of CharArrayCharSequence
+    String padded = "ignored let beta = 7; ignored";
+    int subStart = "ignored ".length();
+    int subEnd = padded.length() - " ignored".length();
+    lexer.start(new CharArrayCharSequence(padded.toCharArray()), subStart, subEnd, 0);
+    assertTrue(lexer.hasDirectCharArray());
+    assertEquals("let beta = 7;", reconstructText(lexer));
+
+    // 4. Reuse on empty span (5, 5) and empty string
+    lexer.start(padded, 5, 5, 0);
+    assertNull(lexer.getTokenType());
+    assertEquals(5, lexer.getTokenStart());
+    assertEquals(5, lexer.getTokenEnd());
+
+    lexer.start("", 0, 0, 0);
+    assertNull(lexer.getTokenType());
+    assertEquals(0, lexer.getTokenStart());
+    assertEquals(0, lexer.getTokenEnd());
+  }
+
+  @Test
+  public void lexesRepositoryCompactCorpusWithoutLexicalErrors() throws IOException {
+    List<Path> corpus = List.of(
+            Path.of("src", "main", "resources", "stdlib", "standard-library.compact"),
+            Path.of("references", "type-example.compact")
+    );
+    CompactSyntaxHighlighter highlighter = new CompactSyntaxHighlighter();
+    for (Path path : corpus) {
+      assertTrue("Corpus file missing: " + path, Files.exists(path));
+      String content = Files.readString(path);
+
+      CompactLexer rawLexer = new CompactLexer();
+      rawLexer.start(content, 0, content.length(), 0);
+      assertCleanCorpusStream(path, "CompactLexer", rawLexer, content);
+
+      Lexer highlightingLexer = highlighter.getHighlightingLexer();
+      highlightingLexer.start(content, 0, content.length(), 0);
+      assertCleanCorpusStream(path, "LayeredHighlightingLexer", highlightingLexer, content);
+    }
+  }
+
+  private static void assertCleanCorpusStream(Path path, String lexerName, Lexer lexer, String content) {
+    int cursor = 0;
+    while (lexer.getTokenType() != null) {
+      IElementType type = lexer.getTokenType();
+      int start = lexer.getTokenStart();
+      int end = lexer.getTokenEnd();
+      assertEquals(lexerName + " span gap in " + path, cursor, start);
+      assertTrue(lexerName + " non-advancing token in " + path, end > start);
+      assertFalse(
+              lexerName + " emitted unexpected error token " + type + " near '"
+                      + content.substring(start, Math.min(content.length(), start + 24)) + "' in " + path,
+              UNEXPECTED_CORPUS_TOKENS.contains(type)
+      );
+      cursor = end;
+      lexer.advance();
+    }
+    assertEquals(lexerName + " did not reach EOF in " + path, content.length(), cursor);
+  }
+
+  private static String reconstructText(CompactLexer lexer) {
+    StringBuilder sb = new StringBuilder();
+    CharSequence seq = lexer.getBufferSequence();
+    while (lexer.getTokenType() != null) {
+      sb.append(seq, lexer.getTokenStart(), lexer.getTokenEnd());
+      lexer.advance();
+    }
+    return sb.toString();
   }
 
   private static void assertTokens(String input, IElementType... expected) {
@@ -149,5 +266,22 @@ public class CompactLexerPhase3Test {
     assertEquals(endOffset, lexer.getTokenStart());
     assertEquals(endOffset, lexer.getTokenEnd());
     return spans;
+  }
+
+  private record NonArrayCharSequence(String delegate) implements CharSequence {
+    @Override
+    public int length() {
+      return delegate.length();
+    }
+
+    @Override
+    public char charAt(int index) {
+      return delegate.charAt(index);
+    }
+
+    @Override
+    public @NotNull CharSequence subSequence(int start, int end) {
+      return delegate.subSequence(start, end);
+    }
   }
 }

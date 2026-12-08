@@ -111,7 +111,11 @@ final class CompactStringEscapeLexer extends LexerBase {
     } else if (esc == 'u') {
       scanUnicodeEscape(nextIdx + 1);
     } else {
-      finishToken(nextIdx + 1, INVALID_ESCAPE);
+      // Advance across the full supplementary code point so unrecognized escapes never split a surrogate pair.
+      int charCount = (Character.isHighSurrogate(esc)
+          && nextIdx + 1 < endOffset
+          && Character.isLowSurrogate(buffer.charAt(nextIdx + 1))) ? 2 : 1;
+      finishToken(nextIdx + charCount, INVALID_ESCAPE);
     }
   }
 

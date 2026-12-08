@@ -1,13 +1,8 @@
 package dev.verloren.midnight.findUsages;
 
-import com.intellij.lang.cacheBuilder.DefaultWordsScanner;
 import com.intellij.lang.cacheBuilder.WordsScanner;
 import com.intellij.lang.findUsages.FindUsagesProvider;
 import com.intellij.psi.PsiElement;
-import com.intellij.psi.tree.TokenSet;
-import dev.verloren.midnight.lexer.CompactLexer;
-import dev.verloren.midnight.lexer.CompactTokenSets;
-import dev.verloren.midnight.lexer.CompactTokenTypes;
 import dev.verloren.midnight.psi.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -20,8 +15,9 @@ import org.jetbrains.annotations.Nullable;
  * for {@link dev.verloren.midnight.CompactLanguage}. Integrates the Compact language with IntelliJ's
  * symbol indexing and search infrastructure:
  * <ul>
- *   <li><b>Words Scanner:</b> Supplies a {@link DefaultWordsScanner} configured with {@link CompactLexer}
- *       to index identifier words, comments, and literals in the platform's inverted index ({@code IdIndex}),
+ *   <li><b>Words Scanner:</b> Supplies a code-point-aware {@link CompactWordsScanner} configured with
+ *       {@link dev.verloren.midnight.lexer.CompactLexer} to index identifier words (including supplementary
+ *       Unicode identifiers), comments, and literals in the platform's inverted index ({@code IdIndex}),
  *       enabling fast pre-filtering of candidate files before parsing full ASTs.</li>
  *   <li><b>Target Qualification:</b> Filters eligible search targets ({@link #canFindUsagesFor}) ensuring
  *       only named Compact elements ({@link CompactNamedElement}) can initiate Find Usages queries.</li>
@@ -58,8 +54,8 @@ import org.jetbrains.annotations.Nullable;
  *                  ▼
  *      [CompactFindUsagesProvider]
  *                  │
- *                  ├── [WordsScanner] ──────────► Feeds IdIndex with CompactTokenTypes.IDENTIFIER
- *                  │                              (Skips COMMENTS &amp; LITERALS from word index)
+ *                  ├── [CompactWordsScanner] ──► Feeds IdIndex with CompactTokenTypes.IDENTIFIER
+ *                  │                             (Supports surrogate pairs; separates COMMENTS &amp; LITERALS)
  *                  │
  *                  ├── [canFindUsagesFor] ──────► Verifies target instanceof CompactNamedElement
  *                  │
@@ -69,30 +65,25 @@ import org.jetbrains.annotations.Nullable;
  *                        └── getNodeText() ─────► Display label for tree node
  * </pre>
  *
+ * @see CompactWordsScanner
  * @see dev.verloren.midnight.psi.CompactNamedElement
  * @see dev.verloren.midnight.lexer.CompactLexer
  * @see com.intellij.lang.findUsages.FindUsagesProvider
- * @see com.intellij.lang.cacheBuilder.DefaultWordsScanner
  */
 public class CompactFindUsagesProvider implements FindUsagesProvider {
 
   /**
-   * Supplies the word scanner used by IntelliJ's indexer to build fast word-lookup tables.
+   * Supplies a fresh word scanner used by IntelliJ's indexer to build fast word-lookup tables.
    *
-   * <p>Tokenizes Compact source code using {@link CompactLexer}, indexing identifier tokens while
-   * treating comments and string/numeric literals as secondary search domains.</p>
+   * <p>Uses {@link CompactWordsScanner} so Compact identifier tokens—including supplementary Unicode
+   * surrogate pairs—are indexed intact without being dropped by UTF-16 char-by-char scanning.</p>
    *
-   * @return a configured {@link DefaultWordsScanner} instance
+   * @return a fresh {@link CompactWordsScanner} instance
    */
   @Override
   public @Nullable WordsScanner getWordsScanner() {
-    // Step 1: Return a DefaultWordsScanner configured with Compact lexer and token category sets
-    return new DefaultWordsScanner(
-            new CompactLexer(),
-            TokenSet.create(CompactTokenTypes.IDENTIFIER),
-            CompactTokenSets.COMMENTS,
-            CompactTokenSets.LITERALS
-    );
+    // Return a fresh scanner per request; WordsScanner instances track per-invocation busy state.
+    return new CompactWordsScanner();
   }
 
   /**

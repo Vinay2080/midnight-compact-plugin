@@ -200,4 +200,44 @@ public class CompactRenameTest extends BasePlatformTestCase {
                     """
     );
   }
+
+  public void testNamesValidatorHandlesDollarUnicodeSurrogatesAndEdges() {
+    CompactNamesValidator validator = new CompactNamesValidator();
+
+    assertTrue(validator.isIdentifier("$", getProject()));
+    assertTrue(validator.isIdentifier("$helper", getProject()));
+    assertTrue(validator.isIdentifier("αβγ", getProject()));
+    assertTrue(validator.isIdentifier("\uD835\uDC1A", getProject()));
+    assertTrue(validator.isIdentifier("a\u0301", getProject()));
+    assertFalse("Builtin type names should not be valid user identifiers", validator.isIdentifier("Uint", getProject()));
+    assertFalse(validator.isKeyword("Uint", getProject()));
+
+    assertFalse(validator.isIdentifier("", getProject()));
+    assertFalse(validator.isIdentifier("   ", getProject()));
+    assertFalse(validator.isIdentifier("٠a", getProject()));
+    assertFalse(validator.isIdentifier("1.2.3", getProject()));
+    assertFalse(validator.isIdentifier("\"unclosed", getProject()));
+    assertFalse(validator.isIdentifier("/* block", getProject()));
+    assertFalse(validator.isIdentifier("a b", getProject()));
+  }
+
+  public void testRenameToDollarAndUnicodeIdentifiers() {
+    myFixture.configureByText(CompactFileType.INSTANCE,
+            """
+                    circuit test() {
+                      const o<caret>ldName = 10;
+                      const copy = oldName;
+                    }
+                    """
+    );
+    myFixture.renameElementAtCaret("$valid_α");
+    myFixture.checkResult(
+            """
+                    circuit test() {
+                      const $valid_α = 10;
+                      const copy = $valid_α;
+                    }
+                    """
+    );
+  }
 }

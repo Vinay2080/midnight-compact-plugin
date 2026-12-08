@@ -223,4 +223,72 @@ public class CompactFindUsagesTest extends BasePlatformTestCase {
     Collection<UsageInfo> memberUsages = myFixture.findUsages(targetMember);
     assertEquals("Should find 2 usages of PLAYING across files", 2, memberUsages.size());
   }
+
+  public void testWordsScannerIndexesUnicodeIdentifiersAndClassifiesCommentsAndLiterals() {
+    var scanner = new CompactFindUsagesProvider().getWordsScanner();
+    assertNotNull("WordsScanner should not be null", scanner);
+
+    String text = """
+            // commentWord
+            /* blockWord */
+            const $dollarId = "stringWord";
+            const αβγ = 0x1aF;
+            const \uD835\uDC1A = 1.2.3;
+            """;
+
+    java.util.List<String> codeWords = new java.util.ArrayList<>();
+    java.util.List<String> commentWords = new java.util.ArrayList<>();
+    java.util.List<String> literalWords = new java.util.ArrayList<>();
+
+    scanner.processWords(text, occurrence -> {
+      String word = occurrence.getBaseText().subSequence(occurrence.getStart(), occurrence.getEnd()).toString();
+      if (occurrence.getKind() == com.intellij.lang.cacheBuilder.WordOccurrence.Kind.CODE) {
+        codeWords.add(word);
+      } else if (occurrence.getKind() == com.intellij.lang.cacheBuilder.WordOccurrence.Kind.COMMENTS) {
+        commentWords.add(word);
+      } else if (occurrence.getKind() == com.intellij.lang.cacheBuilder.WordOccurrence.Kind.LITERALS) {
+        literalWords.add(word);
+      }
+      return true;
+    });
+
+    assertTrue("Expected $dollarId in CODE words: " + codeWords, codeWords.contains("$dollarId"));
+    assertTrue("Expected αβγ in CODE words: " + codeWords, codeWords.contains("αβγ"));
+    assertTrue("Expected surrogate identifier in CODE words: " + codeWords, codeWords.contains("\uD835\uDC1A"));
+    assertFalse("Comment words must not leak into CODE index: " + codeWords, codeWords.contains("commentWord"));
+    assertFalse("Block comment words must not leak into CODE index: " + codeWords, codeWords.contains("blockWord"));
+    assertFalse("String literal words must not leak into CODE index: " + codeWords, codeWords.contains("stringWord"));
+
+    assertTrue(commentWords.contains("commentWord"));
+    assertTrue(commentWords.contains("blockWord"));
+    assertTrue(literalWords.contains("stringWord"));
+  }
+
+  public void testFindUsagesCrossFileSurrogateIdentifier() {
+    myFixture.addFileToProject("unicode_defs.compact",
+            """
+                    // Mentions \uD835\uDC1A in comment
+                    export circuit \uD835\uDC1A(): Void {}
+                    """
+    );
+    myFixture.configureByText(CompactFileType.INSTANCE,
+            """
+                    include "unicode_defs.compact";
+                    circuit main(): Void {
+                      <caret>\uD835\uDC1A();
+                      \uD835\uDC1A();
+                    }
+                    """
+    );
+
+    PsiReference ref = myFixture.getReferenceAtCaretPosition();
+    assertNotNull("Expected reference at surrogate identifier", ref);
+    PsiElement target = ref.resolve();
+    assertNotNull("Expected surrogate identifier reference to resolve cross-file", target);
+    assertTrue(target instanceof dev.verloren.midnight.psi.CompactCircuitDefinition);
+    assertEquals("\uD835\uDC1A", ((CompactNamedElement) target).getName());
+
+    Collection<UsageInfo> usages = myFixture.findUsages(target);
+    assertEquals("Expected cross-file Find Usages to find both call sites for surrogate identifier", 2, usages.size());
+  }
 }
