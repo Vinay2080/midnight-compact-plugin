@@ -112,5 +112,14 @@ Level 3: Chronic Anti-Pattern (>= 3 Occurrences)
   - All run states and actions invoking external tools must flush dirty buffers (`FileDocumentManager.getInstance().saveAllDocuments()`) prior to launching process.
   - Console filters must accept target execution context and implement multi-tier resolution (target-relative, project-relative, and iterative tree fallback).
 
-
+### Pattern PAT-009: UTF-16 Surrogate Pair Splitting Across Lexer, Highlighter & Indexer Scanners
+- **Category:** Lexical Analysis, Highlighting & Indexing
+- **Occurrences:** 2 incidents
+  1. `2026-12-07-lexer-upstream-parity-and-version-validation.md` (`CompactLexer` UTF-16 `char` identifier predicates truncating supplementary code points)
+  2. `2026-12-08-words-scanner-and-escape-lexer-surrogate-handling.md` (`DefaultWordsScanner.stripWords()` dropping non-BMP identifiers from `IdIndex`, and `CompactStringEscapeLexer` splitting surrogate pairs on invalid escapes)
+- **Root Cause:** Scanning character streams or token slices using 16-bit `char` predicates (`Character.isLetter(char)`, `Character.isJavaIdentifierStart(char)`) or advancing by `+ 1` without checking `Character.isHighSurrogate` / `Character.isLowSurrogate` within bounded sub-slice limits.
+- **Escalation Level:** **Level 2 (Emerging Anti-Pattern)**
+- **Enforcement:**
+  - All lexers, layered sub-lexers, and word scanners must use bounded `codePointAt(text, index, limit)` helpers and advance by `Character.charCount(cp)`.
+  - Fuzz and integration suites (`CompactLexerPhase3Test`, `CompactSyntaxHighlighterTest`, `CompactFindUsagesTest`) require supplementary surrogate pairs (`\uD835\uDC1A`) and split-surrogate sub-slice boundary assertions.
 
