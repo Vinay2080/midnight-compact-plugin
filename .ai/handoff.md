@@ -1,16 +1,20 @@
 # Current Handoff
 
 ## Current Feature / Bug Fix
-Lexer Optimizations, Decomposition & Upstream Parity (`ai/skills-readme` -> `master`).
+Lexer Integration, Downstream Indexing & Fuzz Verification (`ai/lexer-integration-tests` -> `master`).
 
 ## Status
 - **Accomplished**:
+  - **Downstream Surrogate Fixes & Integration/Fuzz Coverage (`ai/lexer-integration-tests`)**:
+    - `CompactWordsScanner` & `CompactFindUsagesProvider`: Replaced `DefaultWordsScanner` (which dropped non-BMP identifiers during UTF-16 `char` `stripWords()` scans) with a code-point-aware `VersionedWordsScanner` (`getVersion() = 2`) emitting intact `IDENTIFIER` tokens and bounded surrogate-safe comment/literal words.
+    - `CompactStringEscapeLexer`: Guarded the unrecognized escape fallback so valid surrogate pairs after `\` are consumed intact inside `INVALID_ESCAPE`.
+    - Added 8 high-ROI integration, reuse, corpus, and fuzz tests across `CompactSyntaxHighlighterTest` (4/4), `CompactFindUsagesTest` (12/12), `CompactRenameTest` (11/11), and `CompactLexerPhase3Test` (7/7).
+    - Verification: JetBrains MCP `get_file_problems` (`errors: []`) and `lint_files` (`items: []`) clean across all touched files; `verify-patch.ps1 -AllTests` passed (`802` tests across `88` suites, `0` failures, `0` skipped).
   - **Lexer Optimizations, Decomposition & Upstream Parity (Phases 1–3 / Unreleased)**:
     - `CompactCharClassifier`: Added `byte[128]` ASCII classification bitmask, strict ASCII `'0'..'9'` / hex validation, and code-point UAX #31 identifier predicates (`isIdentifierStart(int)`, `isIdentifierPart(int)`).
     - `CompactKeywordLookup`: Zero-allocation length + character-switch dispatch replacing hash-map `subSequence(...).toString()` allocations.
     - `CompactLexer` Decomposition & `CharArrayUtil` Fast-Path: Decomposed `CompactLexer` (490 -> 208 lines) into `CompactNumberScanner`, `CompactTriviaScanner`, and `CompactOperatorScanner`, cleared Checkstyle `FileLength`/`MethodLength` suppressions, added sub-slice safe `CharArrayUtil` access, surrogate-safe `codePointAt`, and 2-dot `VERSION_LITERAL` validation (`1.2.3.4` -> `INVALID_VERSION`).
     - `CompactStringEscapeLexer` & `CompactSyntaxHighlighter`: Tier-1 `LayeredLexer` escape highlighting strictly in `CompactSyntaxHighlighter` plus `INVALID_VERSION -> BAD_CHARACTER` key mapping.
-    - Verification: JetBrains MCP `lint_files` returned 0 issues across all 13 files; `verify-patch.ps1 -AllTests` passed (`794` tests across `88` suites, `0` failures, `0` skipped).
   - **Tool Window Installed Compiler Cards & Status Bar Removal (ADR-035 / Phase 32 / v1.4.2)**:
     - `CompactCompilerPanel` & `CompactInstalledVersionCard`: Centralized toolchain selection and management in the tool window. Wrapped in a borderless `JBScrollPane` for fluid two-axis viewport responsiveness. Contains a version selection dropdown (installed vs cloud releases) and a list of minimalist cards representing locally downloaded compilers with one-click uninstallation (active compiler protected against deletion).
     - Status Bar Removal: Completely removed `CompactStatusBarWidget`, `CompactStatusBarPopup`, and `CompactStatusBarWidgetFactory` to eliminate split control points and unify toolchain operations in the sidebar tool window.

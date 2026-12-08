@@ -11,8 +11,9 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Lexer Optimizations, Decomposit
   - `CompactCharClassifier`: Package-private `byte[128]` ASCII classification bitmask (`isWhitespace`, `isAsciiDigit`, `isHexDigit`, etc.) restricting numeric/hex scanning strictly to ASCII `'0'..'9'` and `'0'-'9'/'a'-'f'/'A'-'F'`, plus Unicode code-point UAX #31 identifier predicates (`isIdentifierStart(int)`, `isIdentifierPart(int)`) matching `references/lexer.ss`.
   - `CompactKeywordLookup`: Zero-allocation length + character-switch dispatch over `(char @Nullable [], CharSequence, int start, int end)` for all keywords and builtin types, backed by `CompactTokenSets` parity verification.
   - `CompactLexer` Decomposition & `CharArrayUtil` Fast-Path: Reduced `CompactLexer` from 490 to 208 lines by extracting `CompactNumberScanner`, `CompactTriviaScanner`, and `CompactOperatorScanner` (eliminating `FileLength` and `MethodLength` suppressions in `checkstyle-suppressions.xml`); uses `CharArrayUtil.fromSequenceWithoutCopying` with explicit `candidate.length >= endOffset` sub-slice bounds checks and surrogate-safe `codePointAt(int)` helpers; enforces 2-dot cap on `VERSION_LITERAL` (`1.2.3.4` -> `INVALID_VERSION`).
-  - `CompactStringEscapeLexer` & `CompactSyntaxHighlighter`: Tier-1 `LayeredLexer` layered over `STRING_LITERAL` strictly inside `CompactSyntaxHighlighter.getHighlightingLexer()` (leaving `CompactParserDefinition` unlayered) for instant string escape highlighting (`\n`, `\xHH`, `\uHHHH`, `\u{...}`, etc.) and mapping `INVALID_VERSION` to `HighlighterColors.BAD_CHARACTER`.
-  - Test Coverage: `LexerTest` (19), `CompactCharClassifierAndLookupTest` (7), `CompactLexerPhase2Test` (5), `CompactLexerPhase3Test` (5), and `CompactSyntaxHighlighterTest` (2).
+  - `CompactStringEscapeLexer` & `CompactSyntaxHighlighter`: Tier-1 `LayeredLexer` layered over `STRING_LITERAL` strictly inside `CompactSyntaxHighlighter.getHighlightingLexer()` (leaving `CompactParserDefinition` unlayered) for instant string escape highlighting (`\n`, `\xHH`, `\uHHHH`, `\u{...}`, etc.), surrogate-safe invalid escape scanning, and mapping `INVALID_VERSION` to `HighlighterColors.BAD_CHARACTER`.
+  - `CompactWordsScanner` (`CompactFindUsagesProvider`): Replaced `DefaultWordsScanner` with a code-point-aware `VersionedWordsScanner` (`getVersion() = 2`) emitting intact `IDENTIFIER` tokens and scanning comments/literals with bounded `codePointAt`, ensuring supplementary Unicode identifiers (`\uD835\uDC1A`) are indexed in `IdIndex` for cross-file Find Usages.
+  - Test Coverage: `LexerTest` (19), `CompactCharClassifierAndLookupTest` (7), `CompactLexerPhase2Test` (5), `CompactLexerPhase3Test` (7, including instance reuse, fuzz parity, and repository `.compact` corpus sweep), `CompactSyntaxHighlighterTest` (4, including live `Document`/`EditorEx` incremental re-lexing and 250-trial escape/surrogate fuzzing), `CompactFindUsagesTest` (12, including `CompactWordsScanner` and cross-file surrogate Find Usages), and `CompactRenameTest` (11, including `CompactNamesValidator` and `$`/Unicode renames).
 - **First Error Auto-Navigation, Document Synchronization & Subdirectory Hyperlink Resolution on Compiler Run (v1.4.2)**:
   - `CompactConsoleFilter`: Multi-tier file resolution (target-relative, project-relative, and iterative BFS tree search fallback) enabling bare filenames from subdirectories to resolve to clickable hyperlinks; range coordinate parsing (`:line:col-endcol`); thread-safe primary diagnostic tracking via `AtomicReference<OpenFileHyperlinkInfo>`, capturing the first compiler error while preserving it against subsequent error output.
   - `CompactRunProfileState`: Synchronously flushes dirty in-memory editor buffers to disk (`FileDocumentManager.getInstance().saveAllDocuments()`) before spawning `compactc` to prevent coordinate drift; passes target contract path to `CompactConsoleFilter`; dispatches automated editor navigation on compilation failure (`event.getExitCode() != 0`) via `invokeLater` with `ModalityState.any()`, ensuring the editor opens the failing file and places the caret directly at the primary compiler error.
@@ -186,7 +187,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Lexer Optimizations, Decomposit
 
 ## 2. Test Suite & Verification Metrics
 
-- **Total Tests**: **794 passing tests** (0 failures, 0 skipped, 100% success rate)
+- **Total Tests**: **802 passing tests** (0 failures, 0 skipped, 100% success rate)
 - **Active Test Suites**: **88 test classes**
 - **Execution Time**: ~2m 40s via `./gradlew test`
 
@@ -214,19 +215,19 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Lexer Optimizations, Decomposit
 | `dev.verloren.midnight.lexer.LexerTest` | 19 | Passed |
 | `dev.verloren.midnight.lexer.CompactCharClassifierAndLookupTest` | 7 | Passed |
 | `dev.verloren.midnight.lexer.CompactLexerPhase2Test` | 5 | Passed |
-| `dev.verloren.midnight.lexer.CompactLexerPhase3Test` | 5 | Passed |
-| `dev.verloren.midnight.highlighter.CompactSyntaxHighlighterTest` | 2 | Passed |
+| `dev.verloren.midnight.lexer.CompactLexerPhase3Test` | 7 | Passed |
+| `dev.verloren.midnight.highlighter.CompactSyntaxHighlighterTest` | 4 | Passed |
 | `dev.verloren.midnight.parameterInfo.CompactParameterInfoHandlerTest` | 12 | Passed |
 | `dev.verloren.midnight.type.CompactTypeHierarchyTest` | 11 | Passed |
 | `dev.verloren.midnight.annotator.CompactExternalAnnotatorTest` | 11 | Passed |
-| `dev.verloren.midnight.findUsages.CompactFindUsagesTest` | 10 | Passed |
+| `dev.verloren.midnight.findUsages.CompactFindUsagesTest` | 12 | Passed |
 | `dev.verloren.midnight.ide.templates.CompactDeclarationNameGeneratorTest` | 10 | Passed |
 | `dev.verloren.midnight.ide.templates.CompactDeclarationTemplateTriggerTest` | 10 | Passed |
 | `dev.verloren.midnight.structure.CompactStructureViewTest` | 9 | Passed |
 | `dev.verloren.midnight.stdlib.CompactStandardLibraryTest` | 9 | Passed |
 | `dev.verloren.midnight.reference.CompactReferenceTest` | 9 | Passed |
 | `dev.verloren.midnight.editor.CompactDocCommentEnterTest` | 9 | Passed |
-| `dev.verloren.midnight.refactoring.CompactRenameTest` | 9 | Passed |
+| `dev.verloren.midnight.refactoring.CompactRenameTest` | 11 | Passed |
 | `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest` | 8 | Passed |
 | `dev.verloren.midnight.run.CompactToolchainUtilTest` | 7 | Passed |
 | `dev.verloren.midnight.version.CompactVersionManagerTest` | 7 | Passed |
@@ -267,7 +268,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Lexer Optimizations, Decomposit
 | `dev.verloren.midnight.parser.ExpressionParserTest` | 1 | Passed |
 | `dev.verloren.midnight.parser.DeclarationParserTest` | 1 | Passed |
 | `dev.verloren.midnight.run.CompactConsoleFilterTest` | 10 | Passed |
-| **Total Across All 88 Executed Suites** | **794** | **100% Passed** |
+| **Total Across All 88 Executed Suites** | **802** | **100% Passed** |
 
 ---
 

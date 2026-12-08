@@ -8,7 +8,7 @@ project:
   current_version: "1.5.0"
 
 metrics:
-  passing_tests: 794
+  passing_tests: 802
   failing_tests: 0
   skipped_tests: 0
   test_suites: 88
@@ -147,5 +147,5 @@ architecture:
     - "ADR-036: Parser Strategy Evaluation vs. Upstream ez-grammar Combinators"
 
 tests:
-  last_known_passing: 794
+  last_known_passing: 802
   failures: 0

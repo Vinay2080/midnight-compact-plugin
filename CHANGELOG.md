@@ -13,6 +13,7 @@
 
 ### Fixed
 - Fixed numeric and version literal scanning to enforce strict ASCII digits, reject invalid multi-segment version literals (such as `1.2.3.4`), and flag malformed version tokens clearly in the editor.
+- Fixed Find Usages indexing for supplementary Unicode identifiers so cross-file usage search locates declarations with non-BMP Unicode names, and prevented invalid string escape highlighting from splitting multi-byte Unicode character pairs.
 
 ## [1.5.0] - 2026-12-07
 
