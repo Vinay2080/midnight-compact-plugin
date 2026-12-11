@@ -26,9 +26,10 @@ In smart contract programming, visual distinctions are essential for safety and 
      - `LEDGER_USAGE` (read) vs `LEDGER_WRITE` (mutation)
      - `LOCAL_VARIABLE_USAGE` vs `LOCAL_VARIABLE_WRITE`
      - `BUILTIN_FUNCTION` (standard library hash functions like `transient_hash`)
-2. **Dedicated Color Settings Page (`CompactColorSettingsPage`)**:
+2. **Dedicated Color Settings Page (`CompactColorSettingsPage`) & Bundled Light/Dark Scheme Defaults**:
    - Exposes every semantic token category under **Settings -> Editor -> Color Scheme -> Compact**.
    - Provides a comprehensive demo code snippet showcasing all declaration, call, and mutation highlights.
+   - Bundles [`CompactDefault.xml`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/main/resources/colorSchemes/CompactDefault.xml) (registered for `"Default"`, `"Light"`, `"IntelliJ Light"`) and [`CompactDarcula.xml`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/main/resources/colorSchemes/CompactDarcula.xml) (registered for `"Darcula"`, `"Dark"`, `"Islands Dark"`, `"Darcula Contrast"`, `"High contrast"`) via `<additionalTextAttributes>` in `plugin.xml` so IntelliJ's bundled Light (`Islands Light`, `Light`, `IntelliJ Light`, `Default`) and Dark (`Islands Dark`, `Dark`, `Darcula`, `Darcula Contrast`, `High contrast`) schemes render distinct, WCAG AA accessible colors out of the box without child-scheme fallback interception, while preserving user Settings overrides and `DefaultLanguageHighlighterColors.*` fallbacks for third-party schemes.
 
 ## Scalability & Anti-Hardcoding Evaluation
 - **Is it hardcoded?**: No. Semantic highlighting queries resolved PSI elements (`resolve() instanceof CompactCircuitDefinition`) rather than matching identifier names.
@@ -39,8 +40,9 @@ In smart contract programming, visual distinctions are essential for safety and 
 - Semantic Annotator: [`CompactHighlightingAnnotator.java`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/main/java/dev/verloren/midnight/highlighter/CompactHighlightingAnnotator.java)
 - Color Attributes: [`CompactHighlighterColors.java`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/main/java/dev/verloren/midnight/highlighter/CompactHighlighterColors.java)
 - Color Settings Page: [`CompactColorSettingsPage.java`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/main/java/dev/verloren/midnight/highlighter/CompactColorSettingsPage.java)
-- Registration: [`plugin.xml`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/main/resources/META-INF/plugin.xml) (`<lang.syntaxHighlighterFactory>`, `<annotator>`, `<colorSettingsPage>`)
-- Unit Tests: [`CompactHighlightingAnnotatorTest.java`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/test/java/dev/verloren/midnight/highlighter/CompactHighlightingAnnotatorTest.java)
+- Bundled Color Schemes: [`CompactDefault.xml`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/main/resources/colorSchemes/CompactDefault.xml) (`Default`, `Light`, `IntelliJ Light`) & [`CompactDarcula.xml`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/main/resources/colorSchemes/CompactDarcula.xml) (`Darcula`, `Dark`, `Islands Dark`, `Darcula Contrast`, `High contrast`)
+- Registration: [`plugin.xml`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/main/resources/META-INF/plugin.xml) (`<lang.syntaxHighlighterFactory>`, `<annotator>`, `<colorSettingsPage>`, `<additionalTextAttributes>`)
+- Unit Tests: [`CompactHighlightingAnnotatorTest.java`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/test/java/dev/verloren/midnight/highlighter/CompactHighlightingAnnotatorTest.java) & [`CompactDefaultColorSchemesTest.java`](file:///C:/Users/shaki/IdeaProjects/midnight-plugin/src/test/java/dev/verloren/midnight/highlighter/CompactDefaultColorSchemesTest.java)
 
 ## Consequences & Future Maintenance
-- Any new semantic construct or keyword should be registered in `CompactHighlighterColors` and mapped in `CompactColorSettingsPage`.
+- Any new semantic construct or keyword should be registered in `CompactHighlighterColors`, mapped in `CompactColorSettingsPage`, and given accessible Light/Dark defaults in `CompactDefault.xml` and `CompactDarcula.xml`.

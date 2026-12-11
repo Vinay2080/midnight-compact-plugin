@@ -1,12 +1,15 @@
 # Current State
 
-Last Updated: December 2026 (v1.5.0 + Unreleased Lexer Optimizations, Decomposition & Upstream Parity)
+Last Updated: December 2026 (v1.5.0 + Unreleased Default Light & Dark Color Schemes & Lexer Optimizations)
 
 ---
 
 ## 1. Implementation Snapshot
 
 ### Implemented Subsystems
+- **Bundled Default Light & Dark Syntax Color Schemes (Unreleased / ADR-024)**:
+  - `CompactDefault.xml` (`"Default"`, `"Light"`, `"IntelliJ Light"`) & `CompactDarcula.xml` (`"Darcula"`, `"Dark"`, `"Islands Dark"`, `"Darcula Contrast"`, `"High contrast"`): Bundled `<additionalTextAttributes>` color scheme overrides explicitly registered across all 8 bundled IntelliJ Light and Dark schemes in `plugin.xml`, providing WCAG AA (`>= 4.5:1`) contrast against `#FFFFFF`, `#191A1C`, `#1E1F22`, `#2B2B2B`, and `#000000` for 25 Compact semantic attributes (`COMPACT_MODIFIER`, `COMPACT_BUILTIN_TYPE`, `COMPACT_STRUCT_DECLARATION`, `COMPACT_ENUM_DECLARATION`, `COMPACT_CONTRACT_DECLARATION`, `COMPACT_TYPE_ALIAS_DECLARATION`, `COMPACT_TYPE_REFERENCE`, `COMPACT_TYPE_PARAMETER`, `COMPACT_MODULE_DECLARATION`, `COMPACT_IMPORTED_SYMBOL`, `COMPACT_CIRCUIT_*`, `COMPACT_WITNESS_*`, `COMPACT_BUILTIN_FUNCTION`, `COMPACT_PARAMETER_*`, `COMPACT_LOCAL_VARIABLE_*`, `COMPACT_LEDGER_*`, `COMPACT_OPERATOR`), including bold/underline mutation styling for `COMPACT_LEDGER_WRITE` and `COMPACT_LOCAL_VARIABLE_WRITE` while avoiding child-scheme fallback interception and keeping all 53 keys customizable in Settings.
+  - Test Coverage: `CompactDefaultColorSchemesTest` (6 tests verifying scheme resource loading, key parity with `CompactHighlighterColors.DESCRIPTORS`, `plugin.xml` registration for all 8 bundled schemes, `EditorColorsManager` semantic distinction, child-scheme fallback interception fix, WCAG AA contrast against `#FFFFFF` / `#191A1C` / `#1E1F22` / `#2B2B2B` / `#000000`, and user override precedence).
 - **Lexer Optimizations, Decomposition & Upstream Parity (Unreleased)**:
   - `CompactCharClassifier`: Package-private `byte[128]` ASCII classification bitmask (`isWhitespace`, `isAsciiDigit`, `isHexDigit`, etc.) restricting numeric/hex scanning strictly to ASCII `'0'..'9'` and `'0'-'9'/'a'-'f'/'A'-'F'`, plus Unicode code-point UAX #31 identifier predicates (`isIdentifierStart(int)`, `isIdentifierPart(int)`) matching `references/lexer.ss`.
   - `CompactKeywordLookup`: Zero-allocation length + character-switch dispatch over `(char @Nullable [], CharSequence, int start, int end)` for all keywords and builtin types, backed by `CompactTokenSets` parity verification.
@@ -187,9 +190,9 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Lexer Optimizations, Decomposit
 
 ## 2. Test Suite & Verification Metrics
 
-- **Total Tests**: **802 passing tests** (0 failures, 0 skipped, 100% success rate)
-- **Active Test Suites**: **88 test classes**
-- **Execution Time**: ~2m 40s via `./gradlew test`
+- **Total Tests**: **808 passing tests** (0 failures, 0 skipped, 100% success rate)
+- **Active Test Suites**: **89 test classes**
+- **Execution Time**: ~1m 47s via `./gradlew cleanTest test`
 
 ### Test Suite Breakdown
 
@@ -216,6 +219,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Lexer Optimizations, Decomposit
 | `dev.verloren.midnight.lexer.CompactCharClassifierAndLookupTest` | 7 | Passed |
 | `dev.verloren.midnight.lexer.CompactLexerPhase2Test` | 5 | Passed |
 | `dev.verloren.midnight.lexer.CompactLexerPhase3Test` | 7 | Passed |
+| `dev.verloren.midnight.highlighter.CompactDefaultColorSchemesTest` | 6 | Passed |
 | `dev.verloren.midnight.highlighter.CompactSyntaxHighlighterTest` | 4 | Passed |
 | `dev.verloren.midnight.parameterInfo.CompactParameterInfoHandlerTest` | 12 | Passed |
 | `dev.verloren.midnight.type.CompactTypeHierarchyTest` | 11 | Passed |
@@ -268,7 +272,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Lexer Optimizations, Decomposit
 | `dev.verloren.midnight.parser.ExpressionParserTest` | 1 | Passed |
 | `dev.verloren.midnight.parser.DeclarationParserTest` | 1 | Passed |
 | `dev.verloren.midnight.run.CompactConsoleFilterTest` | 10 | Passed |
-| **Total Across All 88 Executed Suites** | **802** | **100% Passed** |
+| **Total Across All 89 Executed Suites** | **808** | **100% Passed** |
 
 ---
 

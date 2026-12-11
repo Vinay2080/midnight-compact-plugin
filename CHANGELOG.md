@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- Added bundled Light and Dark default syntax highlighting color schemes for Compact contracts, giving built-in types, structs, enums, circuits, witnesses, parameters, local variables, ledger state, and state mutations distinct, high-contrast colors out of the box in IntelliJ's Light and Dark themes while keeping full customization in Settings.
 - Added instant syntax highlighting for escape sequences (including standard escapes, hex escapes, Unicode escapes, and invalid escapes) inside string literals directly in the editor.
 - Added full Unicode identifier support (including supplementary Unicode letters and combining marks) matching the upstream Compact compiler specification.
 

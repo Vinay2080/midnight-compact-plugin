@@ -1,10 +1,18 @@
 # Current Handoff
 
 ## Current Feature / Bug Fix
-Lexer Integration, Downstream Indexing & Fuzz Verification (`ai/lexer-integration-tests` -> `master`).
+Bundled Default Light & Dark Color Schemes (`ai/highlighter-default-color-schemes` -> merged to `master`). Next up: Dot-call typing false-positive fix (`AccessControl.compact`) and Compact `0.36.x`/`0.37.0` + `0.34.0`–`0.35.0` parity updates.
 
 ## Status
 - **Accomplished**:
+  - **Version Parity & Dot-Call Investigation Backlog (`ai/highlighter-default-color-schemes`)**:
+    - Diagnosed `AccessControl.compact` MCP errors (`1` `CompactPragmaVersion` `>= 0.28.0` error after `compact-contracts` `45437a3e` bump + `4` `CompactTypeMismatch` false positives from `CompactCallExprImpl.getCalleeReference()` picking the receiver instead of the dot-method callee, surfaced by `41635ed` + `877dca3` + `ce57f2f`).
+    - Cross-checked `0.34.0`/`0.35.0` implementation against `compact/compiler/*` (`db08780d`) and documented upcoming `0.36.0`/`0.36.1` (`0.28.0`) & `0.37.0` (`0.29.0`) changes in [`.ai/future-improvements/compact-version-updates-and-parity.md`](future-improvements/compact-version-updates-and-parity.md).
+  - **Bundled Default Light & Dark Syntax Color Schemes (`ai/highlighter-default-color-schemes`, ADR-024)**:
+    - Created [`CompactDefault.xml`](../src/main/resources/colorSchemes/CompactDefault.xml) and [`CompactDarcula.xml`](../src/main/resources/colorSchemes/CompactDarcula.xml) covering 25 Compact semantic and lexical `TextAttributesKey` entries that IntelliJ's Light and Dark schemes left uncolored or collapsed (`BUILTIN_TYPE`, `STRUCT_DECLARATION`, `ENUM_DECLARATION`, `CONTRACT_DECLARATION`, `TYPE_ALIAS_DECLARATION`, `TYPE_REFERENCE`, `TYPE_PARAMETER`, `MODULE_DECLARATION`, `IMPORTED_SYMBOL`, `CIRCUIT_*`, `WITNESS_*`, `BUILTIN_FUNCTION`, `PARAMETER_*`, `LOCAL_VARIABLE_*`, `LEDGER_*`, `MODIFIER`, `OPERATOR`).
+    - Explicitly registered all 8 bundled Light and Dark scheme IDs via `<additionalTextAttributes>` in [`plugin.xml`](../src/main/resources/META-INF/plugin.xml) (`Default`, `Light`, `IntelliJ Light` -> `CompactDefault.xml`; `Darcula`, `Dark`, `Islands Dark`, `Darcula Contrast`, `High contrast` -> `CompactDarcula.xml`) so child scheme fallbacks (`DEFAULT_KEYWORD`, `DEFAULT_FUNCTION_CALL`, etc.) do not intercept parent lookup, while preserving all 53 `COMPACT_*` keys, user Settings overrides, and `DefaultLanguageHighlighterColors` fallbacks for third-party schemes (e.g., Material Theme UI).
+    - Added [`CompactDefaultColorSchemesTest`](../src/test/java/dev/verloren/midnight/highlighter/CompactDefaultColorSchemesTest.java) (6/6 passing) verifying classpath resource key parity, `plugin.xml` registration for all 8 schemes, `EditorColorsManager` semantic distinction, child-scheme fallback interception fix, WCAG AA (`>= 4.5:1`) contrast on `#FFFFFF`, `#191A1C`, `#1E1F22`, `#2B2B2B`, and `#000000`, and editable user scheme override precedence.
+    - Verification: JetBrains MCP `get_file_problems` (`errors: []`), `lint_files` (`items: []`), `reformat_file`, Checkstyle (`checkstyleMain`, `checkstyleTest`), `verifyPluginStructure` / `verifyPluginProjectConfiguration`, and `verify-patch.ps1 -AllTests` (`overall_status: "PASSED"`, `808` tests across `89` suites, `0` failures, `0` skipped) all passed.
   - **Downstream Surrogate Fixes & Integration/Fuzz Coverage (`ai/lexer-integration-tests`)**:
     - `CompactWordsScanner` & `CompactFindUsagesProvider`: Replaced `DefaultWordsScanner` (which dropped non-BMP identifiers during UTF-16 `char` `stripWords()` scans) with a code-point-aware `VersionedWordsScanner` (`getVersion() = 2`) emitting intact `IDENTIFIER` tokens and bounded surrogate-safe comment/literal words.
     - `CompactStringEscapeLexer`: Guarded the unrecognized escape fallback so valid surrogate pairs after `\` are consumed intact inside `INVALID_ESCAPE`.

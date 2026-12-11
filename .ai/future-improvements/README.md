@@ -5,10 +5,31 @@
 
 ---
 
-## Index
+## Top 5 Highest-ROI Planned Features (Ordered by Impact vs. Effort)
+
+| Rank | Feature | Subsystem | Priority | Risk | Document |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **#1** | **Static & Semantic Inspections Parity** *(Call-site/struct checks, `const` immutability, multi-hop `disclose`, control flow, Ledger ADTs)* | `dev.verloren.midnight.inspection` | High | Medium (`PsiErrorElement` & `UNKNOWN` guards required) | [`semantic-inspections-parity.md`](semantic-inspections-parity.md) |
+| **#2** | **ZK Security & Runtime Pitfall Lints** *(Unchecked `Map.lookup`, `Uint` underflow + fix, `ownPublicKey()` auth, witness `assert` leaks, `proof: false`)* | `dev.verloren.midnight.inspection.security` | High | Low–Medium (advisory `WARNING` / `WEAK_WARNING` lints) | [`security-and-pitfall-inspections.md`](security-and-pitfall-inspections.md) |
+| **#3** | **Project View Error Underlining** *(`ProblemHighlightFilter` + `WolfTheProblemSolver` red wavy tree underlines)* | `dev.verloren.midnight.editor`, `annotator` | High *(Quick Win)* | Low (platform extension point + daemon restart sync) | [`project-view-error-highlighting.md`](project-view-error-highlighting.md) |
+| **#4** | **`StubIndex` & Cached Cross-File Resolution** *(`CompactStubIndex`, `CachedValuesManager`, faster Go-to-Symbol & `CompactResolveUtil` cleanup)* | `dev.verloren.midnight.stubs`, `resolve` | High | Medium–High (stub versioning & dumb-mode safety) | [`stub-indexing-and-cached-resolve.md`](stub-indexing-and-cached-resolve.md) |
+| **#5** | **Run-to-Error Focus Polish & Core Refactorings** *(Console-vs-editor focus fix, Safe Delete, Extract Variable / Circuit)* | `dev.verloren.midnight.run`, `refactoring` | Medium–High | Low–Medium (`WriteCommandAction` & preview-safe rewrites) | [`run-focus-and-core-refactorings.md`](run-focus-and-core-refactorings.md) |
+
+---
+
+## Toolchain & Language Parity Backlog
 
 | Topic | Subsystem | Priority | Risk | Document |
 | :--- | :--- | :--- | :--- | :--- |
+| **Compact `0.36.x`/`0.37.0` Updates, `0.34.0`–`0.35.0` Audit & Dot-Call Typing Fix** *(Ledger ADT/`Kernel` dot-method inference, `0.28.0`/`0.29.0` pragmas, ZKIR v3 unification, `Secp256r1*`/`Curve25519*` types, constructor/contract semantic rules)* | `version`, `psi`, `inspection`, `highlighter`, `stdlib` | High | Medium (cross-cutting stdlib, dot-call PSI & inspection updates) | [`compact-version-updates-and-parity.md`](compact-version-updates-and-parity.md) |
+
+---
+
+## Completed Items
+
+| Topic | Subsystem | Priority | Risk | Document |
+| :--- | :--- | :--- | :--- | :--- |
+| **Default Light & Dark Color Schemes** *(Completed on `ai/highlighter-default-color-schemes`)* | `dev.verloren.midnight.highlighter` | Medium | Low (additive XML resources) | [`highlighter-default-color-schemes.md`](highlighter-default-color-schemes.md) |
 | **Lexer Performance & Upstream Parity** *(Completed)* | `dev.verloren.midnight.lexer` | Low / Medium | Low (if token stream is unchanged) | [`lexer-optimizations-and-parity.md`](lexer-optimizations-and-parity.md) |
 
 ---
