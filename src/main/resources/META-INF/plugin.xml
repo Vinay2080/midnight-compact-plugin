@@ -232,6 +232,38 @@
         <colorSettingsPage
                 implementation="dev.verloren.midnight.highlighter.CompactColorSettingsPage"/>
 
+        <additionalTextAttributes
+                scheme="Default"
+                file="colorSchemes/CompactDefault.xml"/>
+
+        <additionalTextAttributes
+                scheme="Light"
+                file="colorSchemes/CompactDefault.xml"/>
+
+        <additionalTextAttributes
+                scheme="IntelliJ Light"
+                file="colorSchemes/CompactDefault.xml"/>
+
+        <additionalTextAttributes
+                scheme="Darcula"
+                file="colorSchemes/CompactDarcula.xml"/>
+
+        <additionalTextAttributes
+                scheme="Dark"
+                file="colorSchemes/CompactDarcula.xml"/>
+
+        <additionalTextAttributes
+                scheme="Islands Dark"
+                file="colorSchemes/CompactDarcula.xml"/>
+
+        <additionalTextAttributes
+                scheme="Darcula Contrast"
+                file="colorSchemes/CompactDarcula.xml"/>
+
+        <additionalTextAttributes
+                scheme="High contrast"
+                file="colorSchemes/CompactDarcula.xml"/>
+
         <lang.findUsagesProvider
                 language="Compact"
                 implementationClass="dev.verloren.midnight.findUsages.CompactFindUsagesProvider"/>
@@ -460,8 +492,6 @@
         <codeInsight.parameterInfo
                 language="Compact"
                 implementationClass="dev.verloren.midnight.parameterInfo.CompactParameterInfoHandler"/>
-
-
 
 
         <localInspection

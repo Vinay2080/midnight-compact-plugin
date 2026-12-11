@@ -1,0 +1,151 @@
+<list>
+    <!-- Keywords & Modifiers -->
+    <option name="COMPACT_MODIFIER">
+        <value>
+            <option name="FOREGROUND" value="0033B3"/>
+            <option name="FONT_TYPE" value="2"/>
+        </value>
+    </option>
+
+    <!-- Types & Type Parameters -->
+    <option name="COMPACT_BUILTIN_TYPE">
+        <value>
+            <option name="FOREGROUND" value="007E8A"/>
+        </value>
+    </option>
+    <option name="COMPACT_CONTRACT_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="9C4A1A"/>
+            <option name="FONT_TYPE" value="1"/>
+        </value>
+    </option>
+    <option name="COMPACT_STRUCT_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="9C4A1A"/>
+        </value>
+    </option>
+    <option name="COMPACT_ENUM_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="9C4A1A"/>
+        </value>
+    </option>
+    <option name="COMPACT_TYPE_ALIAS_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="007E8A"/>
+        </value>
+    </option>
+    <option name="COMPACT_TYPE_REFERENCE">
+        <value>
+            <option name="FOREGROUND" value="9C4A1A"/>
+        </value>
+    </option>
+    <option name="COMPACT_TYPE_PARAMETER">
+        <value>
+            <option name="FOREGROUND" value="007E8A"/>
+            <option name="FONT_TYPE" value="2"/>
+        </value>
+    </option>
+
+    <!-- Declarations & Calls -->
+    <option name="COMPACT_MODULE_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="00627A"/>
+            <option name="FONT_TYPE" value="1"/>
+        </value>
+    </option>
+    <option name="COMPACT_IMPORTED_SYMBOL">
+        <value>
+            <option name="FOREGROUND" value="1D56B8"/>
+        </value>
+    </option>
+    <option name="COMPACT_CIRCUIT_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="00627A"/>
+            <option name="FONT_TYPE" value="1"/>
+        </value>
+    </option>
+    <option name="COMPACT_CONSTRUCTOR_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="00627A"/>
+            <option name="FONT_TYPE" value="1"/>
+        </value>
+    </option>
+    <option name="COMPACT_CIRCUIT_CALL">
+        <value>
+            <option name="FOREGROUND" value="00627A"/>
+        </value>
+    </option>
+    <option name="COMPACT_WITNESS_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="6B3FA0"/>
+            <option name="FONT_TYPE" value="1"/>
+        </value>
+    </option>
+    <option name="COMPACT_WITNESS_CALL">
+        <value>
+            <option name="FOREGROUND" value="6B3FA0"/>
+            <option name="FONT_TYPE" value="2"/>
+        </value>
+    </option>
+    <option name="COMPACT_BUILTIN_FUNCTION">
+        <value>
+            <option name="FOREGROUND" value="1D56B8"/>
+            <option name="FONT_TYPE" value="2"/>
+        </value>
+    </option>
+
+    <!-- Variables, Parameters & Ledger State -->
+    <option name="COMPACT_PARAMETER_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="23599A"/>
+        </value>
+    </option>
+    <option name="COMPACT_PARAMETER_USAGE">
+        <value>
+            <option name="FOREGROUND" value="23599A"/>
+        </value>
+    </option>
+    <option name="COMPACT_LOCAL_VARIABLE_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="1E6B52"/>
+        </value>
+    </option>
+    <option name="COMPACT_LOCAL_VARIABLE_USAGE">
+        <value>
+            <option name="FOREGROUND" value="1E6B52"/>
+        </value>
+    </option>
+    <option name="COMPACT_LOCAL_VARIABLE_WRITE">
+        <value>
+            <option name="FOREGROUND" value="1E6B52"/>
+            <option name="EFFECT_COLOR" value="1E6B52"/>
+            <option name="EFFECT_TYPE" value="1"/>
+        </value>
+    </option>
+    <option name="COMPACT_LEDGER_DECLARATION">
+        <value>
+            <option name="FOREGROUND" value="871094"/>
+            <option name="FONT_TYPE" value="1"/>
+        </value>
+    </option>
+    <option name="COMPACT_LEDGER_USAGE">
+        <value>
+            <option name="FOREGROUND" value="871094"/>
+        </value>
+    </option>
+    <option name="COMPACT_LEDGER_WRITE">
+        <value>
+            <option name="FOREGROUND" value="B0004E"/>
+            <option name="FONT_TYPE" value="1"/>
+            <option name="EFFECT_COLOR" value="B0004E"/>
+            <option name="EFFECT_TYPE" value="1"/>
+        </value>
+    </option>
+
+    <!-- Operators -->
+    <option name="COMPACT_OPERATOR">
+        <value>
+            <option name="FOREGROUND" value="4A5568"/>
+        </value>
+    </option>
+</list>
