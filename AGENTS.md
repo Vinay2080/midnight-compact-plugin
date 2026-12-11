@@ -107,6 +107,7 @@ Detailed rules and code patterns are modularized into `.agents/rules/`:
 | **Modern Java 25** | [`.agents/rules/modern-java25.rules.md`](file:///.agents/rules/modern-java25.rules.md) | Records, sequenced collections (`getFirst`/`getLast`), pattern matching, unnamed variables (`_`), text blocks. |
 | **Inspections & Annotators** | [`.agents/rules/inspections-annotators.rules.md`](file:///.agents/rules/inspections-annotators.rules.md) | `SideEffectGuard` in preview sessions, 3-phase `ExternalAnnotator` lifecycle. |
 | **Toolchain & WSL** | [`.agents/rules/toolchain-wsl.rules.md`](file:///.agents/rules/toolchain-wsl.rules.md) | Filter Windows `System32/compact.exe`, WSL path translations, process timeouts. |
+| **Global Skills Priority** | [`.agents/rules/global-skills.rules.md`](file:///.agents/rules/global-skills.rules.md) | Persisted global workflow skills, exact paths, and pre-task alignment rules. |
 
 ---
 
@@ -169,3 +170,18 @@ The following files and contracts are **PROTECTED ARTIFACTS**. AI agents must no
 2. **Accepted Architectural Decision Records** in [`.ai/decisions/`](file:///.ai/decisions/).
 3. **Security Boundaries & Vulnerability Policies** in [`.ai/security/`](file:///.ai/security/).
 4. **Existing Unit / Integration Tests**: Never delete or ignore failing tests to artificially pass verification gates.
+
+---
+
+## 8. Global Skills Priority & Pre-Task Alignment
+
+1. **Prioritize Global Skills First**: Before defaulting solely to project-local `.gemini/skills/`, always check and prioritize the global workflow skills in `C:/Users/shaki/.gemini/config/skills/` (persisted with exact paths in [`.agents/rules/global-skills.rules.md`](file:///.agents/rules/global-skills.rules.md) and [`README.md`](file:///C:/Users/shaki/.gemini/config/skills/README.md)):
+   - **Modes & Focus**: `caveman`, `caveman-review`, `caveman-explore`, `caveman-commit`, `i-have-adhd`, `using-superpowers`, `context-save`, `context-restore`
+   - **Planning & Specs**: `brainstorming`, `spec`, `writing-plans`, `plan-eng-review`, `plan-ceo-review`, `lean-build`, `gstack-plan`
+   - **Review & Red-Team**: `review`, `gstack-review`, `code-reviewer`, `the-fool`, `requesting-code-review`, `receiving-code-review`, `secure-code-guardian`
+   - **Testing, QA & Verification**: `test-driven-development`, `test-audit`, `qa`, `qa-only`, `build-check`, `verification-before-completion`, `verify-and-stop`
+   - **Debugging**: `investigate-first`, `systematic-debugging`, `debugging-code`
+   - **Implementation & Safety**: `executing-plans`, `surgical-patch`, `safe-refactor`, `using-git-worktrees`, `finishing-a-development-branch`, `dispatching-parallel-agents`, `subagent-driven-development`, `careful`, `freeze`, `unfreeze`, `guard`
+2. **Discuss Before Applying**: On any non-trivial task, briefly propose the matching global skills (alongside any relevant project-local skill) and align with the user before proceeding.
+3. **Read Before Acting**: Read each selected skill's `SKILL.md` before executing its workflow.
+
