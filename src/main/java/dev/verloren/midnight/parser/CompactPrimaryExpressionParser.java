@@ -66,9 +66,9 @@ final class CompactPrimaryExpressionParser {
   /**
    * Parses a single primary operand and returns its closed {@link PsiBuilder.Marker}.
    *
-   * <p><b>Why return the {@code Marker}?</b> {@link CompactExpressionParser#parsePostfixExpression}
-   * calls {@code marker.precede()} to retroactively wrap this atom as the left child of trailing
-   * {@code [index]}, {@code .member}, or {@code (args)} nodes.
+   * <p><b>Why return the {@code Marker}?</b> {@link CompactExpressionParser}'s postfix parser
+   * ({@code parsePostfixExpression}) calls {@code marker.precede()} to retroactively wrap this atom
+   * as the left child of trailing {@code [index]}, {@code .member}, or {@code (args)} nodes.
    * <b>SDK {@code lookAhead(1)}:</b> peeks one non-whitespace/non-comment token ahead without moving
    * the cursor ({@code lookAhead(0)} equals {@code builder.getTokenType()}).</p>
    *
@@ -380,7 +380,7 @@ final class CompactPrimaryExpressionParser {
    * @param token current token type (may be {@code null} at EOF).
    * @return {@code true} when {@code token} is an expression literal.
    */
-  static boolean isLiteral(@Nullable IElementType token) {
+  private static boolean isLiteral(@Nullable IElementType token) {
     return token == CompactTokenTypes.TRUE
             || token == CompactTokenTypes.FALSE
             || token == CompactTokenTypes.STRING_LITERAL

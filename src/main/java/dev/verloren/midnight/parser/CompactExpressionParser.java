@@ -5,7 +5,6 @@ import com.intellij.psi.tree.IElementType;
 import com.intellij.psi.tree.TokenSet;
 import dev.verloren.midnight.lexer.CompactTokenTypes;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import static dev.verloren.midnight.parser.CompactParserUtil.at;
 import static dev.verloren.midnight.parser.CompactParserUtil.expect;
@@ -368,15 +367,5 @@ final class CompactExpressionParser {
       }
     }
     argument.done(CompactElementTypes.STRUCT_ARG);
-  }
-
-  /**
-   * Checks whether {@code token} is an expression literal ({@code true}, {@code false}, string, or nat literal).
-   *
-   * @param token current token type (may be {@code null} at EOF).
-   * @return {@code true} if {@code token} represents a literal value.
-   */
-  static boolean isLiteral(@Nullable IElementType token) {
-    return CompactPrimaryExpressionParser.isLiteral(token);
   }
 }
