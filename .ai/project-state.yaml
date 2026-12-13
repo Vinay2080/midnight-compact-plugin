@@ -5,7 +5,7 @@ project:
   platform_version: "2026.2"
   java_version: "25"
   gradle_version: "8.13"
-  current_version: "1.5.0"
+  current_version: "1.6.0"
 
 metrics:
   passing_tests: 854
@@ -60,13 +60,13 @@ phases:
   first_class_type_hierarchy_and_substitutor: complete (Phase 31 / v1.4.2)
   consolidated_toolwindow_and_installed_cards: complete (Phase 32 / v1.4.2 / ADR-035)
   run_auto_navigate_first_error: complete (v1.5.0)
-  lexer_optimizations_and_upstream_parity: complete (Unreleased)
-  default_highlighter_color_schemes: complete (Unreleased)
-  dot_call_type_inference_fix: complete (Unreleased)
-  toolchain_panel_sync_and_download_hardening: complete (Unreleased)
-  toolchain_0_36_and_0_37_registry: complete (Unreleased)
-  stdlib_0_34_0_35_curve_parity: complete (Unreleased)
-  semantic_rules_0_28_0_29: complete (Unreleased)
+  lexer_optimizations_and_upstream_parity: complete (v1.6.0)
+  default_highlighter_color_schemes: complete (v1.6.0)
+  dot_call_type_inference_fix: complete (v1.6.0)
+  toolchain_panel_sync_and_download_hardening: complete (v1.6.0)
+  toolchain_0_36_and_0_37_registry: complete (v1.6.0)
+  stdlib_0_34_0_35_curve_parity: complete (v1.6.0)
+  semantic_rules_0_28_0_29: complete (v1.6.0)
   project_view_error_highlighting: planned (Phase 32)
   modular_completion_providers: planned (Phase 32)
   stub_indexing: planned (Phase 33)

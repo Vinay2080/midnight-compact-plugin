@@ -6,7 +6,7 @@
     <!-- Public plugin name should be written in Title Case.
      Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
     <name>Midnight Compact Language</name>
-    <version>1.5.0</version>
+    <version>1.6.0</version>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
     <vendor email="shaking.121@gmail.com" url="https://github.com/Vinay2080">Verloren</vendor>
@@ -91,6 +91,14 @@
 
     <!-- Change notes displayed in the IDE Plugin Manager "What's New" and Marketplace release history -->
     <change-notes><![CDATA[
+        <h3>1.6.0</h3>
+        <ul>
+            <li><b>Compact 0.36.0–0.37.0 Toolchains &amp; Language 0.28.0–0.29.0 Parity:</b> Added official support for Compact compilers v0.36.0/v0.36.1 (Language <code>0.28.0</code>) and v0.37.0 (Language <code>0.29.0</code>), updated new file templates to <code>0.29.0</code>, added semantic checks for external circuit <code>pure</code> modifiers, constructor restrictions, sealed ledger mutations, undisclosed external contract witnesses, foreign-field casts, and <code>Opaque</code> hash inputs, and fixed <code>assert()</code> to resolve to <code>Void</code> (<code>[]</code>).</li>
+            <li><b>Standard Library &amp; Elliptic Curve Parity:</b> Synced <code>PublicAddress</code> (<code>Either&lt;ContractAddress, UserAddress&gt;</code>), <code>*Base</code>/<code>*Scalar</code>/<code>*Point</code> elliptic curve types, signature verification circuits, native built-in highlighting, strict <code>Uint&lt;0&gt;</code> bounds, and SemVer build metadata parsing.</li>
+            <li><b>Dot-Method Call Inference &amp; Generic Types:</b> Fixed false-positive type mismatch errors, false recursion warnings, and invalid rename targets across Ledger ADTs (<code>Map</code>, <code>Set</code>, <code>Counter</code>, <code>Cell</code>, <code>List</code>, <code>MerkleTree</code>, <code>HistoricMerkleTree</code>), <code>Kernel</code>, and external contracts, alongside parameterized size checks and generic alias resolution.</li>
+            <li><b>Bundled Light &amp; Dark Syntax Color Schemes:</b> Added out-of-the-box semantic highlighting across IntelliJ Light and Dark schemes plus instant string escape highlighting, full supplementary Unicode identifier/Find Usages support, strict version/numeric token scanning, and faster lexer tokenization.</li>
+            <li><b>Reliable Compiler Downloads &amp; Tool Window Sync:</b> Switched compiler downloads to live GitHub Releases metadata with clear error notifications and WSL login-shell fallbacks, synced installed compiler cards immediately with click-to-activate debouncing and live active-compiler delete protection, and guarded unknown pragma quick-fixes against bogus downloads.</li>
+        </ul>
         <h3>1.5.0</h3>
         <ul>
             <li><b>Compact 0.35.0 Toolchain &amp; Language 0.27.0 Support:</b> Added official support for Compact toolchain v0.35.0 and language v0.27.0 (Midnight Ledger 9), including autocompletion, semantic highlighting, and standard library support for <code>PublicAddress</code>, <code>Secp256r1</code>, <code>Curve25519</code>, <code>secp256r1EcdsaVerify</code>, <code>ed25519Verify</code>, and <code>sha512</code>.</li>
