@@ -9,6 +9,7 @@
 - Added instant syntax highlighting for escape sequences (including standard escapes, hex escapes, Unicode escapes, and invalid escapes) inside string literals directly in the editor.
 - Added full Unicode identifier support (including supplementary Unicode letters and combining marks) matching the upstream Compact compiler specification.
 - Added click-to-activate switching with debouncing on installed compiler cards in the Compact Compiler tool window, allowing rapid clicks to settle smoothly without redundant editor re-analysis.
+- Added support for Compact compiler toolchains v0.36.0 and v0.36.1 (Compact language version 0.28.0) and v0.37.0 (Compact language version 0.29.0), and updated New Compact File template fallback pragmas to `0.29.0`.
 
 ### Changed
 - Optimized source tokenization and keyword recognition to avoid unnecessary text allocations and speed up syntax highlighting and parsing on large Compact contracts.
@@ -21,6 +22,7 @@
 - Fixed Compact Compiler tool window synchronization so newly downloaded or switched compiler versions appear immediately in the installed cards list, and blocked uninstalling the currently active compiler even if a card's state was stale.
 - Fixed pragma version quick fixes for unknown or unsupported Compact language and compiler versions to report a clear unsupported-version message and offer only updating the pragma to match the active compiler instead of attempting a bogus download.
 - Fixed Compact compiler downloads by querying live GitHub Releases metadata (supporting `.zip`, `.tar.gz`, and `.tar.xz` archives), loading the user login `PATH` in WSL for `yarn fetch-compactc` fallbacks, and displaying clear error notifications instead of reverting silently on failure.
+- Fixed `Uint<0>` bounds checking so zero-bit unsigned integers are treated as strictly `0` rather than defaulting to `Uint<256>`, and added support for SemVer build metadata suffixes when parsing compiler `--version` strings.
 
 ## [1.5.0] - 2026-12-07
 
