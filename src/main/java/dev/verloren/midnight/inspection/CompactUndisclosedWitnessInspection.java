@@ -61,6 +61,8 @@ public class CompactUndisclosedWitnessInspection extends LocalInspectionTool {
 
         if (element.getNode() != null && element.getNode().getElementType() == CompactElementTypes.ASSIGN_EXPR) {
           checkWitnessAssignment(element, holder);
+        } else if (element instanceof CompactCallExprImpl call && call.isDotCall()) {
+          checkExternalContractCallArguments(call, holder);
         }
       }
     };
@@ -92,51 +94,58 @@ public class CompactUndisclosedWitnessInspection extends LocalInspectionTool {
       return;
     }
 
-    // Step 2: Check if RHS is already wrapped in disclose(...)
-    if (isWrappedInDisclose(rhs)) {
+    // Step 2: Check if RHS is an undisclosed witness expression
+    if (isUndisclosedWitnessExpr(rhs)) {
+      holder.registerProblem(
+          rhs,
+          "Private witness data cannot be assigned to ledger state without 'disclose(...)'",
+          ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
+          new CompactWrapWithDiscloseFix()
+      );
+    }
+  }
+
+  private static void checkExternalContractCallArguments(@NotNull CompactCallExprImpl call, @NotNull ProblemsHolder holder) {
+    PsiElement resolved = call.resolveCallee();
+    if (resolved == null || PsiTreeUtil.getParentOfType(resolved, CompactExternalContractDeclaration.class) == null) {
       return;
     }
-
-    // Step 3: Check if RHS is a direct witness invocation
-    if (rhs instanceof CompactCallExprImpl rhsCall) {
-      PsiElement callee = rhsCall.resolveCallee();
-      if (callee instanceof CompactWitnessDeclaration) {
+    com.intellij.lang.ASTNode argsNode = call.getNode().findChildByType(CompactElementTypes.EXPRESSION_SEQUENCE);
+    if (argsNode == null) {
+      return;
+    }
+    for (PsiElement arg : argsNode.getPsi().getChildren()) {
+      if (isUndisclosedWitnessExpr(arg)) {
         holder.registerProblem(
-            rhs,
-            "Private witness data cannot be assigned to ledger state without 'disclose(...)'",
+            arg,
+            "Private witness data cannot be passed to an external contract call without 'disclose(...)'",
             ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
             new CompactWrapWithDiscloseFix()
         );
-        return;
       }
     }
+  }
 
-    // Step 4: Check if RHS is a variable originating from a witness call
-    CompactReferenceExprImpl rhsRef = rhs instanceof CompactReferenceExprImpl
-        ? (CompactReferenceExprImpl) rhs
-        : PsiTreeUtil.findChildOfType(rhs, CompactReferenceExprImpl.class);
-
-    if (rhsRef != null) {
-      PsiElement varDecl = rhsRef.resolve();
-      CompactConstBindingImpl constBinding = varDecl instanceof CompactConstBindingImpl
-          ? (CompactConstBindingImpl) varDecl
-          : PsiTreeUtil.getParentOfType(varDecl, CompactConstBindingImpl.class);
-
-      if (constBinding != null) {
-        CompactCallExprImpl initCall = PsiTreeUtil.findChildOfType(constBinding, CompactCallExprImpl.class);
-        if (initCall != null) {
-          PsiElement callee = initCall.resolveCallee();
-          if (callee instanceof CompactWitnessDeclaration && !isWrappedInDisclose(initCall)) {
-            holder.registerProblem(
-                rhs,
-                "Private witness data cannot be assigned to ledger state without 'disclose(...)'",
-                ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
-                new CompactWrapWithDiscloseFix()
-            );
-          }
-        }
-      }
+  private static boolean isUndisclosedWitnessExpr(@NotNull PsiElement expr) {
+    if (isWrappedInDisclose(expr)) {
+      return false;
     }
+    if (expr instanceof CompactCallExprImpl call && call.resolveCallee() instanceof CompactWitnessDeclaration) {
+      return true;
+    }
+    CompactReferenceExprImpl ref = expr instanceof CompactReferenceExprImpl r
+        ? r : PsiTreeUtil.findChildOfType(expr, CompactReferenceExprImpl.class);
+    if (ref == null) {
+      return false;
+    }
+    PsiElement varDecl = ref.resolve();
+    CompactConstBindingImpl constBinding = varDecl instanceof CompactConstBindingImpl c
+        ? c : PsiTreeUtil.getParentOfType(varDecl, CompactConstBindingImpl.class);
+    if (constBinding == null) {
+      return false;
+    }
+    CompactCallExprImpl initCall = PsiTreeUtil.findChildOfType(constBinding, CompactCallExprImpl.class);
+    return initCall != null && initCall.resolveCallee() instanceof CompactWitnessDeclaration && !isWrappedInDisclose(initCall);
   }
 
   /**

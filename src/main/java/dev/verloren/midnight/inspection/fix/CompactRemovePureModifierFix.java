@@ -8,6 +8,7 @@ import com.intellij.psi.PsiElement;
 import com.intellij.psi.util.PsiTreeUtil;
 import dev.verloren.midnight.lexer.CompactTokenTypes;
 import dev.verloren.midnight.psi.CompactCircuitDefinition;
+import dev.verloren.midnight.psi.CompactExternalCircuit;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -57,8 +58,11 @@ public class CompactRemovePureModifierFix implements LocalQuickFix {
     if (element == null) {
       return;
     }
-    // Step 1: Locate the enclosing circuit definition
-    CompactCircuitDefinition circuit = PsiTreeUtil.getParentOfType(element, CompactCircuitDefinition.class, false);
+    // Step 1: Locate the enclosing circuit definition or external contract circuit
+    PsiElement circuit = PsiTreeUtil.getParentOfType(element, CompactCircuitDefinition.class, false);
+    if (circuit == null) {
+      circuit = PsiTreeUtil.getParentOfType(element, CompactExternalCircuit.class, false);
+    }
     if (circuit != null) {
       // Step 2: Locate the 'pure' leaf token inside the circuit's AST node
       ASTNode pureNode = circuit.getNode().findChildByType(CompactTokenTypes.PURE);

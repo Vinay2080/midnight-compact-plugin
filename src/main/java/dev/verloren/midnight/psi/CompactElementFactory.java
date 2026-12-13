@@ -149,6 +149,9 @@ public final class CompactElementFactory {
     if (elementType == CompactElementTypes.CALL_EXPR) {
       return new CompactCallExprImpl(node);
     }
+    if (elementType == CompactElementTypes.ASSERT_EXPR) {
+      return new CompactAssertExprImpl(node);
+    }
     if (elementType == CompactElementTypes.TYPE_REFERENCE) {
       return new CompactTypeReferenceImpl(node);
     }
@@ -272,6 +275,7 @@ public final class CompactElementFactory {
             || elementType == CompactElementTypes.REFERENCE_EXPR
             || elementType == CompactElementTypes.LITERAL_EXPR
             || elementType == CompactElementTypes.CALL_EXPR
+            || elementType == CompactElementTypes.ASSERT_EXPR
             || elementType == CompactElementTypes.TYPE_REFERENCE
             || elementType == CompactElementTypes.BUILTIN_TYPE
             || elementType == CompactElementTypes.STRUCT_LITERAL_EXPR

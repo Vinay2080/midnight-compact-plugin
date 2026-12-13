@@ -177,4 +177,45 @@ public class CompactPureAndSealedInspectionTest extends CompactInspectionTestBas
     List<HighlightInfo> warnings = filterInspectionWarnings(myFixture.doHighlighting());
     assertTrue("Mutating sealed field inside module should produce no sealed field warnings: " + warnings, warnings.isEmpty());
   }
+
+  public void testPureExternalContractCircuitFlagged() {
+    String code = """
+            contract ExternalToken {
+              pure circuit <caret>balanceOf(id: Bytes<32>): Uint<64>;
+            }
+            """;
+    myFixture.enableInspections(CompactPureCircuitInspection.class);
+    myFixture.configureByText(CompactFileType.INSTANCE, code);
+    List<HighlightInfo> warnings = filterInspectionWarnings(myFixture.doHighlighting());
+    List<HighlightInfo> matched = warnings.stream()
+        .filter(h -> h.getDescription() != null && h.getDescription().contains("cannot be marked 'pure'"))
+        .toList();
+    assertEquals("Pure external contract circuit should be flagged", 1, matched.size());
+
+    IntentionAction fix = myFixture.getAllQuickFixes().stream()
+        .filter(f -> f.getText().contains("Remove 'pure' modifier"))
+        .findFirst()
+        .orElse(null);
+    assertNotNull("Should offer Remove 'pure' modifier quick fix", fix);
+    myFixture.launchAction(fix);
+    assertFalse("pure modifier should be removed", myFixture.getFile().getText().contains("pure circuit"));
+  }
+
+  public void testSealedFieldDotCallMutationOutsideConstructorFlagged() {
+    String code = """
+            ledger {
+              sealed counter: Counter;
+            }
+            circuit bump(): [] {
+              counter.increment(1);
+            }
+            """;
+    myFixture.enableInspections(CompactSealedFieldMutationInspection.class);
+    myFixture.configureByText(CompactFileType.INSTANCE, code);
+    List<HighlightInfo> warnings = filterInspectionWarnings(myFixture.doHighlighting());
+    List<HighlightInfo> matched = warnings.stream()
+        .filter(h -> h.getDescription() != null && h.getDescription().contains("Cannot modify sealed ledger field 'counter'"))
+        .toList();
+    assertEquals("Mutating sealed field via dot-call outside constructor should be flagged", 1, matched.size());
+  }
 }

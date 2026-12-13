@@ -78,6 +78,10 @@ public class CompactTypeMismatchInspection extends LocalInspectionTool {
           checkConstBinding(constBinding, holder);
         } else if (element.getNode().getElementType() == CompactElementTypes.RETURN_STATEMENT) {
           checkReturnStatement(element, holder);
+        } else if (element instanceof CompactCastExprImpl castExpr) {
+          CompactCastAndCallValidator.checkCastExpr(castExpr, holder);
+        } else if (element instanceof CompactCallExprImpl callExpr) {
+          CompactCastAndCallValidator.checkCallExpr(callExpr, holder);
         }
       }
     };
@@ -385,15 +389,10 @@ public class CompactTypeMismatchInspection extends LocalInspectionTool {
   }
 
   private static boolean isUnsignedType(@NotNull CompactType type) {
-    if (type instanceof CompactUintType) return true;
-    if (type instanceof CompactPrimitiveType(String name)) {
-      return name != null && name.startsWith("Uint");
-    }
-    return type.name().startsWith("Uint");
+    return type instanceof CompactUintType || type.name().startsWith("Uint");
   }
 
   private static boolean isUnsignedOrNumericLiteral(@NotNull CompactType type) {
-    if (type instanceof CompactNumericLiteralType) return true;
-    return isUnsignedType(type);
+    return type instanceof CompactNumericLiteralType || isUnsignedType(type);
   }
 }

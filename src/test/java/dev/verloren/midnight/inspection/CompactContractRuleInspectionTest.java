@@ -245,4 +245,44 @@ public class CompactContractRuleInspectionTest extends CompactInspectionTestBase
             .toList();
     assertTrue("Utils module with Either operations should produce zero semantic errors: " + errors, errors.isEmpty());
   }
+
+  public void testConstructorForbiddenKernelAndZswapCallsFlagged() {
+    String code = """
+            import CompactStandardLibrary;
+            ledger admin: Maybe<PublicAddress>;
+            constructor(coin: ShieldedCoinInfo) {
+              admin = kernel.caller();
+              const s = kernel.self();
+              const z = createZswapInput(coin);
+            }
+            """;
+    myFixture.enableInspections(CompactConstructorRestrictionInspection.class);
+    myFixture.configureByText(CompactFileType.INSTANCE, code);
+    List<HighlightInfo> warnings = filterInspectionWarnings(myFixture.doHighlighting());
+    boolean hasSelf = warnings.stream().anyMatch(h -> h.getDescription() != null && h.getDescription().contains("Kernel.self"));
+    boolean hasZswap = warnings.stream().anyMatch(h -> h.getDescription() != null && h.getDescription().contains("createZswapInput"));
+    boolean hasCaller = warnings.stream().anyMatch(h -> h.getDescription() != null && h.getDescription().contains("caller"));
+    assertTrue("kernel.self() in constructor should be flagged", hasSelf);
+    assertTrue("createZswapInput() in constructor should be flagged", hasZswap);
+    assertFalse("kernel.caller() in constructor should be allowed", hasCaller);
+  }
+
+  public void testExternalContractCallWithUndisclosedWitnessFlagged() {
+    String code = """
+            witness secret(): Field;
+            contract ExternalToken {
+              circuit transfer(amount: Field): [];
+            }
+            ledger token: ExternalToken;
+            circuit run(): [] {
+              token.transfer(secret());
+            }
+            """;
+    myFixture.enableInspections(CompactUndisclosedWitnessInspection.class);
+    myFixture.configureByText(CompactFileType.INSTANCE, code);
+    List<HighlightInfo> warnings = filterInspectionWarnings(myFixture.doHighlighting());
+    boolean hasWitnessWarning = warnings.stream()
+        .anyMatch(h -> h.getDescription() != null && h.getDescription().contains("disclose"));
+    assertTrue("Undisclosed witness passed to external contract call should be flagged", hasWitnessWarning);
+  }
 }

@@ -11,8 +11,13 @@ import dev.verloren.midnight.parser.CompactElementTypes;
 import dev.verloren.midnight.psi.CompactBlock;
 import dev.verloren.midnight.psi.CompactCallExprImpl;
 import dev.verloren.midnight.psi.CompactConstructorDeclaration;
+import dev.verloren.midnight.psi.CompactExpression;
 import dev.verloren.midnight.psi.CompactExternalContractDeclaration;
+import dev.verloren.midnight.type.CompactLedgerAdtRegistry;
+import dev.verloren.midnight.type.CompactType;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Set;
 
 /**
  * Inspection validating constraints inside {@code constructor} declarations.
@@ -44,6 +49,9 @@ import org.jetbrains.annotations.NotNull;
  * @see dev.verloren.midnight.psi.CompactExternalContractDeclaration
  */
 public class CompactConstructorRestrictionInspection extends LocalInspectionTool {
+
+  private static final Set<String> FORBIDDEN_CONSTRUCTOR_NATIVES =
+      Set.of("createZswapInput", "createZswapOutput");
 
   @Override
   public String getStaticDescription() {
@@ -102,17 +110,38 @@ public class CompactConstructorRestrictionInspection extends LocalInspectionTool
         );
       }
 
-      // Step 4: Flag cross-contract calls to external contracts
+      // Step 4: Flag cross-contract calls and forbidden constructor operations
       if (child instanceof CompactCallExprImpl call) {
-        PsiElement resolved = call.resolveCallee();
-        if (resolved != null && PsiTreeUtil.getParentOfType(resolved, CompactExternalContractDeclaration.class) != null) {
-          holder.registerProblem(
-              call,
-              "Constructor cannot perform cross-contract calls",
-              ProblemHighlightType.GENERIC_ERROR_OR_WARNING
-          );
+        checkConstructorCall(call, holder);
+      }
+    }
+  }
+
+  private static void checkConstructorCall(@NotNull CompactCallExprImpl call, @NotNull ProblemsHolder holder) {
+    PsiElement resolved = call.resolveCallee();
+    if (resolved != null && PsiTreeUtil.getParentOfType(resolved, CompactExternalContractDeclaration.class) != null) {
+      holder.registerProblem(call, "Constructor cannot perform cross-contract calls", ProblemHighlightType.GENERIC_ERROR_OR_WARNING);
+      return;
+    }
+    if (call.isDotCall()) {
+      CompactExpression receiver = call.getReceiverExpression();
+      PsiElement methodId = call.getMethodIdentifier();
+      if (receiver != null && methodId != null) {
+        CompactType recvType = receiver.getType();
+        if ("Kernel".equals(recvType.name())) {
+          CompactLedgerAdtRegistry.AdtMethodSignature sig = CompactLedgerAdtRegistry.findMethod(recvType, methodId.getText());
+          if (sig != null && !sig.allowedInConstructor()) {
+            holder.registerProblem(call, "Constructor cannot invoke 'Kernel." + methodId.getText() + "(...)'",
+                ProblemHighlightType.GENERIC_ERROR_OR_WARNING);
+          }
         }
       }
+      return;
+    }
+    PsiElement first = call.getFirstChild();
+    if (first != null && FORBIDDEN_CONSTRUCTOR_NATIVES.contains(first.getText())) {
+      holder.registerProblem(call, "Constructor cannot invoke '" + first.getText() + "(...)'",
+          ProblemHighlightType.GENERIC_ERROR_OR_WARNING);
     }
   }
 }

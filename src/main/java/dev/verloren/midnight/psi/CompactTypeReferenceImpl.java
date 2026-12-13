@@ -165,7 +165,7 @@ public class CompactTypeReferenceImpl extends CompactPsiElement implements Compa
     return CompactTypeInferenceUtil.parseType(argNode.getText());
   }
 
-  @Nullable PsiElement resolveTargetDeclaration() {
+  public @Nullable PsiElement resolveTargetDeclaration() {
     PsiReference ref = getReference();
     if (ref == null) {
       return null;

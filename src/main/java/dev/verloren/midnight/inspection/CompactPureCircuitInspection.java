@@ -53,10 +53,17 @@ public class CompactPureCircuitInspection extends LocalInspectionTool {
           return;
         }
 
-        if (element instanceof CompactCircuitDefinition circuit) {
-          if (circuit.isPure()) {
-            checkPureCircuit(circuit, holder);
-          }
+        if (element instanceof CompactCircuitDefinition circuit && circuit.isPure()) {
+          checkPureCircuit(circuit, holder);
+        } else if (element instanceof CompactExternalCircuit extCircuit && extCircuit.isPure()) {
+          com.intellij.lang.ASTNode pureNode = extCircuit.getNode().findChildByType(dev.verloren.midnight.lexer.CompactTokenTypes.PURE);
+          PsiElement target = pureNode != null ? pureNode.getPsi() : extCircuit;
+          holder.registerProblem(
+              target,
+              "External contract circuit declarations cannot be marked 'pure'",
+              ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
+              new CompactRemovePureModifierFix()
+          );
         }
       }
     };

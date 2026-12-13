@@ -8,11 +8,15 @@ import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.PsiErrorElement;
 import com.intellij.psi.util.PsiTreeUtil;
 import dev.verloren.midnight.parser.CompactElementTypes;
+import dev.verloren.midnight.psi.CompactCallExprImpl;
 import dev.verloren.midnight.psi.CompactConstructorDeclaration;
+import dev.verloren.midnight.psi.CompactExpression;
 import dev.verloren.midnight.psi.CompactLedgerDeclaration;
 import dev.verloren.midnight.psi.CompactModuleDefinition;
 import dev.verloren.midnight.psi.CompactReferenceExprImpl;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Set;
 
 /**
  * Inspection flagging mutations to {@code sealed ledger} fields outside {@code constructor}.
@@ -47,6 +51,12 @@ import org.jetbrains.annotations.NotNull;
  */
 public class CompactSealedFieldMutationInspection extends LocalInspectionTool {
 
+  private static final Set<String> MUTATING_ADT_METHODS = Set.of(
+      "write", "writeCoin", "increment", "decrement", "resetToDefault", "resetHistory",
+      "insert", "insertDefault", "insertCoin", "insertIndex", "insertHash",
+      "insertHashIndex", "insertIndexDefault", "remove", "popFront", "pushFront", "pushFrontCoin"
+  );
+
   @Override
   public String getStaticDescription() {
     return "Reports modifications and assignments to sealed ledger fields outside constructor.";
@@ -63,6 +73,8 @@ public class CompactSealedFieldMutationInspection extends LocalInspectionTool {
 
         if (element.getNode() != null && element.getNode().getElementType() == CompactElementTypes.ASSIGN_EXPR) {
           checkAssignment(element, holder);
+        } else if (element instanceof CompactCallExprImpl call && call.isDotCall()) {
+          checkMutatingDotCall(call, holder);
         }
       }
     };
@@ -106,6 +118,29 @@ public class CompactSealedFieldMutationInspection extends LocalInspectionTool {
             ProblemHighlightType.GENERIC_ERROR_OR_WARNING
         );
       }
+    }
+  }
+
+  private static void checkMutatingDotCall(@NotNull CompactCallExprImpl call, @NotNull ProblemsHolder holder) {
+    if (PsiTreeUtil.getParentOfType(call, CompactConstructorDeclaration.class) != null
+        || PsiTreeUtil.getParentOfType(call, CompactModuleDefinition.class) != null) {
+      return;
+    }
+    CompactExpression receiver = call.getReceiverExpression();
+    PsiElement methodId = call.getMethodIdentifier();
+    if (!(receiver instanceof CompactReferenceExprImpl ref) || methodId == null) {
+      return;
+    }
+    if (!MUTATING_ADT_METHODS.contains(methodId.getText())) {
+      return;
+    }
+    if (ref.resolve() instanceof CompactLedgerDeclaration ledger && ledger.isSealed()) {
+      String fieldName = ledger.getName() != null ? ledger.getName() : "field";
+      holder.registerProblem(
+          call,
+          "Cannot modify sealed ledger field '" + fieldName + "' via '" + methodId.getText() + "(...)' outside constructor",
+          ProblemHighlightType.GENERIC_ERROR_OR_WARNING
+      );
     }
   }
 }
