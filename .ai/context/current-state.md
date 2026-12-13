@@ -200,9 +200,9 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 
 ## 2. Test Suite & Verification Metrics
 
-- **Total Tests**: **829 passing tests** (0 failures, 0 skipped, 100% success rate)
-- **Active Test Suites**: **91 test classes**
-- **Execution Time**: ~2m 38s via `.\scripts\verify-patch.ps1 -AllTests`
+- **Total Tests**: **840 passing tests** (0 failures, 0 skipped, 100% success rate)
+- **Active Test Suites**: **92 test classes**
+- **Execution Time**: ~2m 41s via `.\scripts\verify-patch.ps1 -AllTests`
 
 ### Test Suite Breakdown
 
@@ -244,14 +244,15 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 | `dev.verloren.midnight.reference.CompactReferenceTest` | 9 | Passed |
 | `dev.verloren.midnight.editor.CompactDocCommentEnterTest` | 9 | Passed |
 | `dev.verloren.midnight.inspection.CompactDotCallMismatchInspectionTest` | 8 | Passed |
-| `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest` | 8 | Passed |
+| `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest` | 11 | Passed |
 | `dev.verloren.midnight.run.CompactToolchainUtilTest` | 7 | Passed |
-| `dev.verloren.midnight.version.CompactVersionManagerTest` | 7 | Passed |
+| `dev.verloren.midnight.version.CompactVersionManagerTest` | 15 | Passed |
 | `dev.verloren.midnight.editor.CompactLineMarkerTest` | 7 | Passed |
 | `dev.verloren.midnight.parser.ErrorRecoveryParserTest` | 6 | Passed |
 | `dev.verloren.midnight.completion.CompactInsertHandlersTest` | 6 | Passed |
 | `dev.verloren.midnight.ide.templates.CompactDeclarationTriggerResolverTest` | 6 | Passed |
-| `dev.verloren.midnight.toolwindow.CompactCompilerPanelTest` | 5 | Passed |
+| `dev.verloren.midnight.toolwindow.CompactCompilerPanelTest` | 11 | Passed |
+| `dev.verloren.midnight.toolwindow.CompactToolchainSelectionHandlerTest` | 1 | Passed |
 | `dev.verloren.midnight.run.CompactRunConfigurationTest` | 5 | Passed |
 | `dev.verloren.midnight.statusbar.CompactStatusBarWidgetTest` | 5 | Passed |
 | `dev.verloren.midnight.editor.CompactSurroundWithTest` | 5 | Passed |
@@ -285,7 +286,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 | `dev.verloren.midnight.parser.ExpressionParserTest` | 1 | Passed |
 | `dev.verloren.midnight.parser.DeclarationParserTest` | 1 | Passed |
 | `dev.verloren.midnight.run.CompactConsoleFilterTest` | 10 | Passed |
-| **Total Across All 91 Executed Suites** | **829** | **100% Passed** |
+| **Total Across All 92 Executed Suites** | **840** | **100% Passed** |
 
 ---
 

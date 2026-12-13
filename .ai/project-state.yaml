@@ -150,5 +150,5 @@ architecture:
     - "ADR-036: Parser Strategy Evaluation vs. Upstream ez-grammar Combinators"
 
 tests:
-  last_known_passing: 829
+  last_known_passing: 840
   failures: 0

@@ -190,16 +190,15 @@ All subsystems must adhere to [`.agents/rules/architecture.rules.md`](file:///C:
   - External compiler execution must be asynchronous and never block EDT.
   - Active editor documents are compiled from in-memory buffers to prevent caret jumps and trailing whitespace loss.
 
-### 3.13 Status Bar Widget & Remix Compiler Tool Window
-- **Purpose**: Persistent compiler state monitoring, rapid switching, synchronised card selection, and contract compilation (ADR-012, ADR-013, ADR-014).
+### 3.13 Compact Compiler Tool Window & Version Management
+- **Purpose**: Persistent compiler state monitoring, rapid switching, debounced card activation, live GitHub release downloads, and contract compilation (ADR-012, ADR-013, ADR-035).
 - **Key Classes**:
-  - `dev.verloren.midnight.statusbar.CompactStatusBarWidgetFactory`, `CompactStatusBarWidget`, `CompactStatusBarPopup`.
-  - `dev.verloren.midnight.toolwindow.CompactCompilerToolWindowFactory`, `CompactCompilerPanel`.
-  - `dev.verloren.midnight.version.CompactVersionManager`, `CompactSemVerUtil`.
+  - `dev.verloren.midnight.toolwindow.CompactCompilerToolWindowFactory`, `CompactCompilerPanel`, `CompactInstalledVersionCard`, `CompactToolchainSelectionHandler`, `CompactCompilerEventListener`.
+  - `dev.verloren.midnight.version.CompactVersionManager`, `CompactVersionInstaller`, `CompactReleaseAssetResolver`, `CompactSemVerUtil`.
 - **Invariants**:
-  - Multi-version compilers isolated under `~/.compact/versions/<version>/`.
+  - Multi-version compilers isolated under `~/.compact/versions/<version>/` (WSL on Windows).
   - Per-project compiler persistence in `.idea/midnight.xml`.
-  - Compiler tool window card selection synchronised with `MidnightProjectSettings` and active editor files.
+  - Compiler tool window subscribes to `CompactCompilerEventListener.TOPIC`, debounces card clicks (`Alarm`), guards active versions against deletion, and surfaces download errors via `CompactNotificationUtil`.
 
 ### 3.14 File Templates & Dynamic Properties Provider
 - **Purpose**: File generation with dynamic pragma version resolution (ADR-010, ADR-033).
@@ -333,14 +332,15 @@ All 68 test suites extend IntelliJ test base classes (`ParsingTestCase` or `Base
 | `dev.verloren.midnight.stdlib.CompactStandardLibraryTest`                   | Standard Library        | `BasePlatformTestCase` | 9          |
 | `dev.verloren.midnight.structure.CompactStructureViewTest`                  | Structure View          | `BasePlatformTestCase` | 9          |
 | `dev.verloren.midnight.refactoring.CompactRenameTest`                       | Refactoring & Rename    | `BasePlatformTestCase` | 9          |
-| `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest`       | Inspections & Fixes     | `BasePlatformTestCase` | 8          |
+| `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest`       | Inspections & Fixes     | `BasePlatformTestCase` | 11         |
 | `dev.verloren.midnight.run.CompactToolchainUtilTest`                        | Toolchain Discovery     | `BasePlatformTestCase` | 7          |
-| `dev.verloren.midnight.version.CompactVersionManagerTest`                   | Version Manager         | `BasePlatformTestCase` | 7          |
+| `dev.verloren.midnight.version.CompactVersionManagerTest`                   | Version Manager         | `BasePlatformTestCase` | 15         |
 | `dev.verloren.midnight.editor.CompactLineMarkerTest`                        | Gutter Line Markers     | `BasePlatformTestCase` | 7          |
 | `dev.verloren.midnight.parser.ErrorRecoveryParserTest`                      | Parsing & AST           | `ParsingTestCase`      | 6          |
 | `dev.verloren.midnight.completion.CompactInsertHandlersTest`                | Completion Handlers     | `BasePlatformTestCase` | 6          |
 | `dev.verloren.midnight.ide.templates.CompactDeclarationTriggerResolverTest` | Trigger Resolver        | `BasePlatformTestCase` | 6          |
-| `dev.verloren.midnight.toolwindow.CompactCompilerPanelTest`                 | Remix Compiler UI       | `BasePlatformTestCase` | 5          |
+| `dev.verloren.midnight.toolwindow.CompactCompilerPanelTest`                 | Remix Compiler UI       | `BasePlatformTestCase` | 11         |
+| `dev.verloren.midnight.toolwindow.CompactToolchainSelectionHandlerTest`     | Compiler Download UI    | `BasePlatformTestCase` | 1          |
 | `dev.verloren.midnight.run.CompactRunConfigurationTest`                     | Run Configurations      | `BasePlatformTestCase` | 5          |
 | `dev.verloren.midnight.statusbar.CompactStatusBarWidgetTest`                | Status Bar Widget       | `BasePlatformTestCase` | 5          |
 | `dev.verloren.midnight.editor.CompactSurroundWithTest`                      | Surround With           | `BasePlatformTestCase` | 5          |
@@ -372,7 +372,7 @@ All 68 test suites extend IntelliJ test base classes (`ParsingTestCase` or `Base
 | `dev.verloren.midnight.parser.ExpressionParserTest`                         | Parsing & AST           | `ParsingTestCase`      | 1          |
 | `dev.verloren.midnight.parser.DeclarationParserTest`                        | Parsing & AST           | `ParsingTestCase`      | 1          |
 | `dev.verloren.midnight.highlighter.CompactColorSettingsPageTest`            | Color Settings          | `BasePlatformTestCase` | 1          |
-| **Total Across 68 Suites**                                                  |                         |                        | **765**    |
+| **Total Across Executed Suites (see `current-state.md` for full breakdown)** |                         |                        | **840 (92 suites)** |
 
 ---
 
@@ -390,8 +390,8 @@ The following architectural components are mature, verified, and **MUST NOT be r
    - Never execute external compiler processes or blocking disk operations on the EDT.
    - Never mutate PSI or VFS state outside a `WriteCommandAction` on the EDT.
 5. **Zero Test Regressions**:
-   - All **765 unit tests** across all **68 test suites** must pass (`./gradlew test`) before any task or feature is marked complete.
+   - All **840 unit tests** across all **92 test suites** must pass (`./gradlew test`) before any task or feature is marked complete.
 6. **Reference Code Discipline**:
    - Reference repositories (`compact/`, `intellij-rust/`, `intellij-elixir/`, `intellij-scala/`, `Rplugin/`) are read-only references. Never edit them or import them wholesale into the plugin build.
 7. **Architectural Decision Rigour**:
-   - Every major subsystem design or semantic change must be accompanied by an ADR in `.ai/decisions/` citing upstream compiler sources and workspace reference implementations (ADR-001 through ADR-034).
+   - Every major subsystem design or semantic change must be accompanied by an ADR in `.ai/decisions/` citing upstream compiler sources and workspace reference implementations (ADR-001 through ADR-036).
