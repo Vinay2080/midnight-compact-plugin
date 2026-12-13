@@ -1,10 +1,13 @@
 # Current Handoff
 
 ## Current Feature / Bug Fix
-Toolchain Panel Sync, Debounced Card Activation, Unknown Pragma Guard & Download Error Feedback (`ai/rename-future-improvements`: `dfea0c6`, `759d4de`, `68734c6`). Next up: remaining `p-6` items (bare `pragma language_version 0.20.0` / `>= 0.28.0` SemVer parity & missing `import`/`include` path validation) or `p-7` (`Compact 0.36.x`/`0.37.0` + `0.28.0`/`0.29.0` support).
+`p-7` Slice A (`0.36.0`/`0.36.1`/`0.37.0` registry, template `0.29.0` defaults, `Uint<0>`, SemVer `+build` metadata) completed on `ai/rename-future-improvements` (`63898b9`). Next up: `p-7` Slice B (`0.34.0`–`0.35.0` builtin/stdlib/curve-type parity) or remaining `p-6` items (bare `pragma language_version 0.20.0` + missing `import`/`include` path checks).
 
 ## Status
 - **Accomplished**:
+  - **`p-7` Slice A — `0.36.x`/`0.37.0` Registry, `Uint<0>`, & SemVer `+build` (`ai/rename-future-improvements`, `63898b9`)**:
+    - Registered `0.37.0` (`0.29.0`), `0.36.1` (`0.28.0`), and `0.36.0` (`0.28.0`) in `CompactVersionManager`, updated all 4 `.ft` template fallback pragmas to `0.29.0`, fixed `Uint<0>` bounds (`bits >= 0`) in `CompactUintType`, and added `+build` metadata parsing to `CompactSemVerUtil`.
+    - Verification: JetBrains MCP `lint_files` clean on production files and `verify-patch.ps1 -AllTests` passed (**844** tests across **92** suites, **0** failures, **0** skipped).
   - **Toolchain Panel Sync, Debounced Cards, Unknown Pragma Guard & Live Release Downloads (`ai/rename-future-improvements`, `dfea0c6` + `759d4de` + `68734c6`)**:
     - Guarded `CompactPragmaVersionInspection` with `CompactVersionManager.isKnownLanguageVersion` / `isKnownToolchainVersion` so unknown/unsupported pragma versions show an explicit unsupported-version error and offer only `CompactUpdatePragmaQuickFix` instead of a bogus download quick fix.
     - Subscribed `CompactCompilerPanel` to `CompactCompilerEventListener.TOPIC`, removed the duplicate `getInstalledVersions()` scan, added `refreshGeneration` ordering, and added clickable card activation with 250 ms `Alarm` debouncing (`CompactInstalledVersionCard`) plus a live active-version deletion guard (`isLiveActiveVersion()`).

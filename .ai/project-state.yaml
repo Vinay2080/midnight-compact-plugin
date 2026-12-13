@@ -8,7 +8,7 @@ project:
   current_version: "1.5.0"
 
 metrics:
-  passing_tests: 840
+  passing_tests: 844
   failing_tests: 0
   skipped_tests: 0
   test_suites: 92
@@ -64,6 +64,7 @@ phases:
   default_highlighter_color_schemes: complete (Unreleased)
   dot_call_type_inference_fix: complete (Unreleased)
   toolchain_panel_sync_and_download_hardening: complete (Unreleased)
+  toolchain_0_36_and_0_37_registry: complete (Unreleased)
   project_view_error_highlighting: planned (Phase 32)
   modular_completion_providers: planned (Phase 32)
   stub_indexing: planned (Phase 33)
@@ -150,5 +151,5 @@ architecture:
     - "ADR-036: Parser Strategy Evaluation vs. Upstream ez-grammar Combinators"
 
 tests:
-  last_known_passing: 840
+  last_known_passing: 844
   failures: 0

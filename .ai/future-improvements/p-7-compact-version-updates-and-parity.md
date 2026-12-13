@@ -1,6 +1,6 @@
 # Compact Toolchain Updates & Version Parity Backlog
 
-- **Status:** Planned
+- **Status:** In Progress (Slice A completed in `63898b9`: `0.36.0`/`0.36.1`/`0.37.0` registry, template pragmas, `Uint<0>`, and SemVer `+build`; Slices B & C remaining)
 - **Priority:** High (Resolves active `0.28.0` / `0.29.0` pragma & false-positive `CompactTypeMismatch` diagnostics on modern `compact-contracts` and closes `0.34.0`–`0.35.0` gaps)
 - **Risk:** Medium (requires coordinated updates across version mappings, dot-call type inference, bundled stdlib, and semantic inspections)
 - **Target Components:**
@@ -48,8 +48,8 @@ Audited plugin commit `3d7c3af` (`feat(version): add Compact 0.35.0 toolchain an
 | **Missing Native Functions (`0.34.0`–`0.35.0`)** | Missing from `BUILTIN_FUNCTIONS` & completion: `secp256r1PointX/Y`, `curve25519PointX/Y`, `secp256k1PointX/Y`, `secp256k1EcdsaVerify`, `secp256k1EthereumAddress`, `ecAdd`, `ecNeg`, `ecMul`, `ecMulGenerator`, `hashToCurve`, `constructJubjubPoint`, `jubjubPointX/Y`, `jubjubSchnorrVerify`, `keccak256`, `neg`, `inv`, `serialize`, `deserialize`, `ownPublicKey`, `createZswapInput/Output`. | Defined in `midnight-natives.ss` and `standard-library.compact`. | Populate `BUILTIN_FUNCTIONS` and `CompactCompletionContributor` built-in/stdlib function lookups. |
 | **Missing `Kernel.caller()` & Ledger ADT Ops** | `Kernel` member completion/typing lacks `caller(): Maybe<PublicAddress>` (`0.35.0`) and newer unshielded ops (`claimUnshieldedCoinSpend`, `mintUnshielded`, `incUnshieldedOutputs`, `incUnshieldedInputs`, `balance*`, `blockTime*`, `self`). | Defined in [`midnight-ledger.ss`](../../compact/compiler/midnight-ledger.ss) (`caller` marked `(allowed-in-constructor #t)` in `0.35.0`). | Add full `Kernel` and ADT operation signatures to completion & dot-call inference. |
 | **Lexer Built-in Type Token Drift (`0.34.0`)** | [`CompactKeywordLookup.resolveBuiltinType`](../../src/main/java/dev/verloren/midnight/lexer/CompactKeywordLookup.java#L241-L276) still lexes `JubjubScalar`, `Secp256k1Base`, `Secp256k1Scalar` as keyword tokens, while `*r1`/`Curve25519` are `IDENTIFIER`. | Since `0.33.118` (`0.34.0`), only `Boolean`, `Bytes`, `Field`, `Opaque`, `Uint`, `Vector` are keyword data types in [`parser.ss`](../../compact/compiler/parser.ss#L110-L117); all foreign curve types are stdlib-injected identifiers. | Audit parser usages of `JUBJUB_SCALAR_TYPE` / `SECP256K1_*_TYPE` and consider unifying curve types as `IDENTIFIER` resolved via stdlib/builtins for consistent highlighting & renaming. |
-| **`Uint<0>` Parsing (`0.34.0` / `0.33.111`)** | [`CompactUintType.parse`](../../src/main/java/dev/verloren/midnight/type/CompactUintType.java#L111-L118) checks `if (bits > 0)`; `Uint<0>` falls through and gets `max = MAX_UINT256` instead of `0`. | `0.33.111` (`0.34.0`) made `Uint<0>` a valid 0-bit type (inhabited only by `0`, `max = 0`). | Change condition to `if (bits >= 0)` (note `BigInteger.ONE.shiftLeft(0).subtract(BigInteger.ONE)` yields `0`). |
-| **`--version` Output Parsing (`0.34.0` / `0.34.107`)** | [`CompactVersionDetector`](../../src/main/java/dev/verloren/midnight/version/CompactVersionDetector.java#L29) extracts `(\d+\.\d+\.\d+)` correctly, discarding any `-dev` or commit suffix; check `CompactSemVerUtil` if prerelease comparison matters. | `0.34.107` updated `compactc --version` to include `-dev` and commit hash on dev builds. | Verify `CompactSemVerUtil` handles `-dev` / build metadata safely when sorting/comparing detected binaries. |
+| **`Uint<0>` Parsing (`0.34.0` / `0.33.111`) [Done — `63898b9`]** | Fixed `if (bits >= 0)` in `CompactUintType.parse`; verified in `CompactTypeHierarchyTest#testUintZeroBounds`. | `0.33.111` (`0.34.0`) made `Uint<0>` a valid 0-bit type (`max = 0`). | Completed. |
+| **`--version` Output Parsing (`0.34.0` / `0.34.107`) [Done — `63898b9`]** | Added `(?:\+[0-9A-Za-z.-]+)?` build-metadata tolerance in `CompactSemVerUtil` (`CompactSemVerUtilTest#testParseAndCompareDevAndBuildMetadataVersions`). | `0.34.107` updated `compactc --version` to include `-dev` and commit hash on dev builds. | Completed. |
 
 ---
 
@@ -57,11 +57,11 @@ Audited plugin commit `3d7c3af` (`feat(version): add Compact 0.35.0 toolchain an
 
 Release facts (`compact/CHANGELOG.md`): `0.36.0` (`Nov 2, 2026`) and `0.36.1` (`Nov 10, 2026`) target **Language `0.28.0`**, **Runtime `0.21.0`**, **Midnight Ledger 9**.
 
-### 3.1 Version Registry & Templates
+### 3.1 Version Registry & Templates [Done — `63898b9`]
 - Add `0.36.1` (and `0.36.0`) mapped to Language `0.28.0` / `Midnight Ledger 9` in [`CompactVersionManager.java`](../../src/main/java/dev/verloren/midnight/version/CompactVersionManager.java#L41-L63).
 - Update unit tests (`CompactVersionManagerTest`, `CompactPragmaVersionInspectionTest`) so `pragma language_version >= 0.28.0;` passes cleanly.
 
-### 3.2 ZKIR v3 Unification & CLI Flag Removal
+### 3.2 ZKIR v3 Unification & CLI Flag Removal [Verified — `63898b9`]
 - **Upstream change**: ZKIR v2 backend and `--feature-zkir-v3` CLI flag were **removed** in `0.36.0` (passing `--feature-zkir-v3` now causes a compiler error!). Features previously gated behind `--feature-zkir-v3` (`sha512`, `secp256r1EcdsaVerify`, `ed25519Verify`, `Secp256k1EcdsaSignature`, `secp256k1EcdsaVerify`, `secp256k1EthereumAddress`, ZKIR v3 circuit generation) are now standard.
 - **Plugin changes**:
   - Audit [`CompactRunConfiguration`](../../src/main/java/dev/verloren/midnight/run/) / compiler command builders and UI/templates to ensure `--feature-zkir-v3` is never injected by default (and warn/remove if targeting `>= 0.36.0`).
@@ -89,9 +89,8 @@ Release facts (`compact/CHANGELOG.md`): `0.36.0` (`Nov 2, 2026`) and `0.36.1` (`
 
 Release facts (`compact/CHANGELOG.md`): `0.37.0` (`Dec 1, 2026`) targets **Language `0.29.0`**, **Runtime `0.22.0`**, **Midnight Ledger 9** (latest upstream release as of Dec 2026).
 
-### 4.1 Version Registry & File Templates
-- Register `"0.37.0"` -> Language `"0.29.0"`, Ledger `"Midnight Ledger 9"` in [`CompactVersionManager.java`](../../src/main/java/dev/verloren/midnight/version/CompactVersionManager.java).
-- Update fallback/default `pragma language_version >= ...` templates if desired, plus `CompactVersionManagerTest` / `CompactFileTemplateTest`.
+### 4.1 Version Registry & File Templates [Done — `63898b9`]
+- Registered `"0.37.0"` -> Language `"0.29.0"`, Ledger `"Midnight Ledger 9"` in [`CompactVersionManager.java`](../../src/main/java/dev/verloren/midnight/version/CompactVersionManager.java), and updated all 4 `.ft` file-template fallback pragmas to `0.29.0`.
 - *(Awareness note)* `@midnight-ntwrk/compact-runtime` `0.22.0` exports `canonicalContractAddress` on the JS/TS side (no `.compact` grammar change).
 
 ### 4.2 Language & Semantic Rule Changes (Language `0.29.0`)

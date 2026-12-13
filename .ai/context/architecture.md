@@ -207,7 +207,7 @@ All subsystems must adhere to [`.agents/rules/architecture.rules.md`](file:///C:
   - `dev.verloren.midnight.ide.fileTemplates.CompactFileTemplateGroupFactory`: Factory managing bundled internal file templates (`Compact File`, `Compact Contract`, `Compact Module`, `Compact Interface`).
   - `dev.verloren.midnight.actions.CompactCreateFileAction`: Action creating new Compact files with directory sanitisation.
 - **Invariants**:
-  - Dynamic fallback to language `0.26.0` (compiler `0.34.0`) when unconfigured.
+  - Dynamic fallback to language `0.29.0` (compiler `0.37.0`) when unconfigured.
   - Template generation avoids hardcoded pragma directives in template bodies.
 
 ### 3.15 Standard Library Virtual VFS & Documentation
@@ -322,7 +322,7 @@ All 68 test suites extend IntelliJ test base classes (`ParsingTestCase` or `Base
 | `dev.verloren.midnight.intention.CompactPhase28IntentionsTest`              | Editor Intentions       | `BasePlatformTestCase` | 12         |
 | `dev.verloren.midnight.lexer.LexerTest`                                     | Tokenization            | Standalone JUnit 4     | 12         |
 | `dev.verloren.midnight.parameterInfo.CompactParameterInfoHandlerTest`       | Parameter Info          | `BasePlatformTestCase` | 12         |
-| `dev.verloren.midnight.type.CompactTypeHierarchyTest`                       | Type Engine & Hierarchy | `BasePlatformTestCase` | 11         |
+| `dev.verloren.midnight.type.CompactTypeHierarchyTest`                       | Type Engine & Hierarchy | `BasePlatformTestCase` | 15         |
 | `dev.verloren.midnight.annotator.CompactExternalAnnotatorTest`              | External Linter         | `BasePlatformTestCase` | 11         |
 | `dev.verloren.midnight.findUsages.CompactFindUsagesTest`                    | Find Usages             | `BasePlatformTestCase` | 10         |
 | `dev.verloren.midnight.ide.templates.CompactDeclarationNameGeneratorTest`   | Template Name Generator | `BasePlatformTestCase` | 10         |
@@ -332,9 +332,9 @@ All 68 test suites extend IntelliJ test base classes (`ParsingTestCase` or `Base
 | `dev.verloren.midnight.stdlib.CompactStandardLibraryTest`                   | Standard Library        | `BasePlatformTestCase` | 9          |
 | `dev.verloren.midnight.structure.CompactStructureViewTest`                  | Structure View          | `BasePlatformTestCase` | 9          |
 | `dev.verloren.midnight.refactoring.CompactRenameTest`                       | Refactoring & Rename    | `BasePlatformTestCase` | 9          |
-| `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest`       | Inspections & Fixes     | `BasePlatformTestCase` | 11         |
+| `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest`       | Inspections & Fixes     | `BasePlatformTestCase` | 12         |
 | `dev.verloren.midnight.run.CompactToolchainUtilTest`                        | Toolchain Discovery     | `BasePlatformTestCase` | 7          |
-| `dev.verloren.midnight.version.CompactVersionManagerTest`                   | Version Manager         | `BasePlatformTestCase` | 15         |
+| `dev.verloren.midnight.version.CompactVersionManagerTest`                   | Version Manager         | `BasePlatformTestCase` | 16         |
 | `dev.verloren.midnight.editor.CompactLineMarkerTest`                        | Gutter Line Markers     | `BasePlatformTestCase` | 7          |
 | `dev.verloren.midnight.parser.ErrorRecoveryParserTest`                      | Parsing & AST           | `ParsingTestCase`      | 6          |
 | `dev.verloren.midnight.completion.CompactInsertHandlersTest`                | Completion Handlers     | `BasePlatformTestCase` | 6          |
@@ -346,7 +346,7 @@ All 68 test suites extend IntelliJ test base classes (`ParsingTestCase` or `Base
 | `dev.verloren.midnight.editor.CompactSurroundWithTest`                      | Surround With           | `BasePlatformTestCase` | 5          |
 | `dev.verloren.midnight.toolwindow.CompactVersionCardTest`                   | Remix Compiler UI       | `BasePlatformTestCase` | 4          |
 | `dev.verloren.midnight.editor.CompactFoldingTest`                           | Code Folding            | `BasePlatformTestCase` | 4          |
-| `dev.verloren.midnight.version.CompactSemVerUtilTest`                       | SemVer Evaluator        | `BasePlatformTestCase` | 4          |
+| `dev.verloren.midnight.version.CompactSemVerUtilTest`                       | SemVer Evaluator        | `BasePlatformTestCase` | 5          |
 | `dev.verloren.midnight.editor.CompactEditorFeaturesTest`                    | Quote & Brace Matching  | `BasePlatformTestCase` | 4          |
 | `dev.verloren.midnight.annotator.CompactQuickFixPreviewSideEffectTest`      | Annotator Previews      | `BasePlatformTestCase` | 4          |
 | `dev.verloren.midnight.symbol.CompactSymbolTest`                            | Symbol Navigation       | `BasePlatformTestCase` | 3          |
@@ -372,7 +372,7 @@ All 68 test suites extend IntelliJ test base classes (`ParsingTestCase` or `Base
 | `dev.verloren.midnight.parser.ExpressionParserTest`                         | Parsing & AST           | `ParsingTestCase`      | 1          |
 | `dev.verloren.midnight.parser.DeclarationParserTest`                        | Parsing & AST           | `ParsingTestCase`      | 1          |
 | `dev.verloren.midnight.highlighter.CompactColorSettingsPageTest`            | Color Settings          | `BasePlatformTestCase` | 1          |
-| **Total Across Executed Suites (see `current-state.md` for full breakdown)** |                         |                        | **840 (92 suites)** |
+| **Total Across Executed Suites (see `current-state.md` for full breakdown)** |                         |                        | **844 (92 suites)** |
 
 ---
 
@@ -390,7 +390,7 @@ The following architectural components are mature, verified, and **MUST NOT be r
    - Never execute external compiler processes or blocking disk operations on the EDT.
    - Never mutate PSI or VFS state outside a `WriteCommandAction` on the EDT.
 5. **Zero Test Regressions**:
-   - All **840 unit tests** across all **92 test suites** must pass (`./gradlew test`) before any task or feature is marked complete.
+   - All **844 unit tests** across all **92 test suites** must pass (`./gradlew test`) before any task or feature is marked complete.
 6. **Reference Code Discipline**:
    - Reference repositories (`compact/`, `intellij-rust/`, `intellij-elixir/`, `intellij-scala/`, `Rplugin/`) are read-only references. Never edit them or import them wholesale into the plugin build.
 7. **Architectural Decision Rigour**:

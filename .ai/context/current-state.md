@@ -7,6 +7,10 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 ## 1. Implementation Snapshot
 
 ### Implemented Subsystems
+- **Compact `0.36.0`/`0.36.1` (`0.28.0`), `0.37.0` (`0.29.0`), `Uint<0>`, & SemVer Build Metadata (Unreleased)**:
+  - `CompactVersionManager`: Registered `"0.37.0"` (`0.29.0`), `"0.36.1"` (`0.28.0`), and `"0.36.0"` (`0.28.0`) in `RELEASES` and `KNOWN_VERSIONS`; updated New File `.ft` template fallback pragmas and `CompactDefaultTemplatePropertiesProvider` to `0.29.0`.
+  - `CompactUintType` & `CompactSemVerUtil`: Fixed `Uint<0>` parsing (`bits >= 0`) to `[0, 0]` and added SemVer `+build` metadata tolerance (`+abc1234`) for `--version` strings.
+  - Test Coverage: `CompactVersionManagerTest` (16), `CompactSemVerUtilTest` (5), `CompactTypeHierarchyTest` (15), `CompactPragmaVersionInspectionTest` (12).
 - **Toolchain Panel Sync, Debounced Card Activation, Unknown Pragma Guard & Download Error Feedback (Unreleased)**:
   - `CompactCompilerPanel`, `CompactInstalledVersionCard`, `CompactToolchainSelectionHandler`: Subscribed panel to `CompactCompilerEventListener.TOPIC`, removed duplicate `getInstalledVersions()` scans, added 250 ms `Alarm`-debounced click-to-activate on installed compiler cards, enforced live active-version deletion protection (`isLiveActiveVersion()`), and refreshed `DaemonCodeAnalyzer` on dropdown/card switches.
   - `CompactVersionManager` & `CompactPragmaVersionInspection`: Added `isKnownLanguageVersion` / `isKnownToolchainVersion` catalog guards so unknown pragma versions report an unsupported-version error and offer only `CompactUpdatePragmaQuickFix`.
@@ -200,9 +204,9 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 
 ## 2. Test Suite & Verification Metrics
 
-- **Total Tests**: **840 passing tests** (0 failures, 0 skipped, 100% success rate)
+- **Total Tests**: **844 passing tests** (0 failures, 0 skipped, 100% success rate)
 - **Active Test Suites**: **92 test classes**
-- **Execution Time**: ~2m 41s via `.\scripts\verify-patch.ps1 -AllTests`
+- **Execution Time**: ~2m 33s via `.\scripts\verify-patch.ps1 -AllTests`
 
 ### Test Suite Breakdown
 
@@ -225,7 +229,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 | `dev.verloren.midnight.type.CompactTypeInferenceTest` | 20 | Passed |
 | `dev.verloren.midnight.editor.CompactSmartEnterTest` | 15 | Passed |
 | `dev.verloren.midnight.navigation.CompactTypeDeclarationProviderTest` | 14 | Passed |
-| `dev.verloren.midnight.type.CompactTypeHierarchyTest` | 14 | Passed |
+| `dev.verloren.midnight.type.CompactTypeHierarchyTest` | 15 | Passed |
 | `dev.verloren.midnight.refactoring.CompactRenameTest` | 13 | Passed |
 | `dev.verloren.midnight.intention.CompactPhase28IntentionsTest` | 12 | Passed |
 | `dev.verloren.midnight.lexer.LexerTest` | 19 | Passed |
@@ -244,9 +248,9 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 | `dev.verloren.midnight.reference.CompactReferenceTest` | 9 | Passed |
 | `dev.verloren.midnight.editor.CompactDocCommentEnterTest` | 9 | Passed |
 | `dev.verloren.midnight.inspection.CompactDotCallMismatchInspectionTest` | 8 | Passed |
-| `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest` | 11 | Passed |
+| `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest` | 12 | Passed |
 | `dev.verloren.midnight.run.CompactToolchainUtilTest` | 7 | Passed |
-| `dev.verloren.midnight.version.CompactVersionManagerTest` | 15 | Passed |
+| `dev.verloren.midnight.version.CompactVersionManagerTest` | 16 | Passed |
 | `dev.verloren.midnight.editor.CompactLineMarkerTest` | 7 | Passed |
 | `dev.verloren.midnight.parser.ErrorRecoveryParserTest` | 6 | Passed |
 | `dev.verloren.midnight.completion.CompactInsertHandlersTest` | 6 | Passed |
@@ -258,7 +262,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 | `dev.verloren.midnight.editor.CompactSurroundWithTest` | 5 | Passed |
 | `dev.verloren.midnight.toolwindow.CompactVersionCardTest` | 4 | Passed |
 | `dev.verloren.midnight.editor.CompactFoldingTest` | 4 | Passed |
-| `dev.verloren.midnight.version.CompactSemVerUtilTest` | 4 | Passed |
+| `dev.verloren.midnight.version.CompactSemVerUtilTest` | 5 | Passed |
 | `dev.verloren.midnight.editor.CompactEditorFeaturesTest` | 4 | Passed |
 | `dev.verloren.midnight.annotator.CompactQuickFixPreviewSideEffectTest` | 4 | Passed |
 | `dev.verloren.midnight.editor.CompactInlayHintsTest` | 3 | Passed |
@@ -286,7 +290,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 | `dev.verloren.midnight.parser.ExpressionParserTest` | 1 | Passed |
 | `dev.verloren.midnight.parser.DeclarationParserTest` | 1 | Passed |
 | `dev.verloren.midnight.run.CompactConsoleFilterTest` | 10 | Passed |
-| **Total Across All 92 Executed Suites** | **840** | **100% Passed** |
+| **Total Across All 92 Executed Suites** | **844** | **100% Passed** |
 
 ---
 
