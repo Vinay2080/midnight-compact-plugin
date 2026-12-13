@@ -8,6 +8,7 @@ import com.intellij.openapi.ui.ComboBox;
 import com.intellij.ui.SimpleListCellRenderer;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBPanel;
+import com.intellij.util.Alarm;
 import com.intellij.util.ui.JBFont;
 import com.intellij.util.ui.JBUI;
 import dev.verloren.midnight.run.CompactToolchainUtil;
@@ -26,10 +27,12 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Modern, responsive Compact Compiler management tool window panel.
@@ -47,11 +50,16 @@ import java.util.Set;
  * </ul>
  */
 public class CompactCompilerPanel extends JPanel implements Disposable, Scrollable {
+  private static final int CARD_ACTIVATION_DEBOUNCE_MS = 250;
+
   private final Project project;
   private final ComboBox<ToolchainItem> versionComboBox = new ComboBox<>();
   private final CompactToolchainSelectionHandler selectionHandler;
   private final JBPanel<?> cardsContainer = new JBPanel<>();
   private final JBLabel installedHeader = new JBLabel("Installed compilers:");
+  private final Alarm activationDebounceAlarm = new Alarm(Alarm.ThreadToUse.SWING_THREAD, this);
+  private final AtomicInteger refreshGeneration = new AtomicInteger(0);
+  private volatile Map<String, String> lastInstalledMap = Collections.emptyMap();
   private boolean isUpdatingComboBox = false;
 
   /**
@@ -80,6 +88,7 @@ public class CompactCompilerPanel extends JPanel implements Disposable, Scrollab
     setBorder(JBUI.Borders.empty(12));
     initLayout();
     initListeners();
+    project.getMessageBus().connect(this).subscribe(CompactCompilerEventListener.TOPIC, this::refreshVersions);
     refreshVersions();
   }
 
@@ -153,26 +162,27 @@ public class CompactCompilerPanel extends JPanel implements Disposable, Scrollab
   }
 
   /**
-   * Refreshes the version list asynchronously and updates dropdown items and installed cards on EDT.
+   * Refreshes the version list asynchronously in a single scan and updates dropdown and cards on EDT.
    */
   public void refreshVersions() {
+    int gen = refreshGeneration.incrementAndGet();
     ApplicationManager.getApplication().executeOnPooledThread(() -> {
       if (project.isDisposed()) return;
-      List<ToolchainItem> items = collectSortedToolchainItems();
       Map<String, String> installedMap = CompactVersionManager.getInstalledVersions();
+      List<ToolchainItem> items = collectSortedToolchainItems(installedMap);
       String effective = resolveEffectiveVersion();
+      lastInstalledMap = installedMap;
 
       ApplicationManager.getApplication().invokeLater(() -> {
-        if (project.isDisposed()) return;
+        if (project.isDisposed() || gen != refreshGeneration.get()) return;
         updateComboBoxItems(items, effective);
         updateInstalledCards(installedMap, effective);
       });
     });
   }
 
-  private @NotNull List<ToolchainItem> collectSortedToolchainItems() {
+  private @NotNull List<ToolchainItem> collectSortedToolchainItems(@NotNull Map<String, String> installed) {
     Set<String> allVersions = new LinkedHashSet<>(CompactVersionManager.KNOWN_VERSIONS);
-    Map<String, String> installed = CompactVersionManager.getInstalledVersions();
     allVersions.addAll(installed.keySet());
 
     List<String> sorted = new ArrayList<>(allVersions);
@@ -195,8 +205,11 @@ public class CompactCompilerPanel extends JPanel implements Disposable, Scrollab
     String selectedVer = settings != null && settings.selectedCompilerVersion != null
             ? settings.selectedCompilerVersion.trim()
             : "";
+    if (!selectedVer.isEmpty()) {
+      return selectedVer;
+    }
     String activeVer = CompactToolchainUtil.getActiveCompilerVersion(project);
-    return !selectedVer.isEmpty() ? selectedVer : (activeVer != null ? activeVer : "");
+    return activeVer != null ? activeVer : "";
   }
 
   private void updateComboBoxItems(@NotNull List<ToolchainItem> items, @NotNull String effective) {
@@ -237,7 +250,8 @@ public class CompactCompilerPanel extends JPanel implements Disposable, Scrollab
                 project,
                 v,
                 isActive,
-                this::refreshVersions
+                this::refreshVersions,
+                this::onCardActivationRequested
         );
         cardsContainer.add(card);
         cardsContainer.add(new JPanel() {{
@@ -292,8 +306,38 @@ public class CompactCompilerPanel extends JPanel implements Disposable, Scrollab
     return false;
   }
 
+  /**
+   * Immediately updates card/dropdown visuals on click and debounces persisting and restarting analysis.
+   */
+  private void onCardActivationRequested(@NotNull String version) {
+    refreshGeneration.incrementAndGet();
+    selectComboVersionOptimistically(version);
+    if (!lastInstalledMap.isEmpty()) {
+      updateInstalledCards(lastInstalledMap, version);
+    }
+
+    activationDebounceAlarm.cancelAllRequests();
+    activationDebounceAlarm.addRequest(() -> {
+      if (!project.isDisposed()) {
+        selectionHandler.activateInstalledVersion(version);
+      }
+    }, CARD_ACTIVATION_DEBOUNCE_MS);
+  }
+
+  private void selectComboVersionOptimistically(@NotNull String version) {
+    runWithoutComboEvents(() -> {
+      for (int i = 0; i < versionComboBox.getItemCount(); i++) {
+        ToolchainItem item = versionComboBox.getItemAt(i);
+        if (item != null && version.equals(item.version())) {
+          versionComboBox.setSelectedIndex(i);
+          break;
+        }
+      }
+    });
+  }
+
   @Override
   public void dispose() {
-    // Disposal hook for subcomponents if needed
+    activationDebounceAlarm.cancelAllRequests();
   }
 }

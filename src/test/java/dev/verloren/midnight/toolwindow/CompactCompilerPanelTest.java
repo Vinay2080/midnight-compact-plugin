@@ -12,8 +12,10 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.event.MouseEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class CompactCompilerPanelTest extends BasePlatformTestCase {
 
@@ -171,12 +173,167 @@ public class CompactCompilerPanelTest extends BasePlatformTestCase {
     assertNoButtonOrAdvancedControls(panel);
   }
 
-  private boolean hasDeleteButton(Container container) {
-    for (Component comp : container.getComponents()) {
-      if (comp instanceof JButton) return true;
-      if (comp instanceof Container c && hasDeleteButton(c)) return true;
+  public void testTopicNotificationImmediatelyRefreshesCardsAfterDownload() {
+    dev.verloren.midnight.version.CompactVersionManager.setInstalledVersionsForTesting(
+            new LinkedHashMap<>(Map.of("0.34.0", "/dummy/bin/compactc-0.34.0"))
+    );
+    MidnightProjectSettings.getInstance(getProject()).selectedCompilerVersion = "0.34.0";
+
+    CompactCompilerPanel panel = new CompactCompilerPanel(getProject());
+    Disposer.register(getTestRootDisposable(), panel);
+
+    panel.refreshVersions();
+    waitForCards(panel, 1);
+
+    // Simulate Quick-Fix completing a download of 0.35.0 and publishing TOPIC
+    dev.verloren.midnight.version.CompactVersionManager.setInstalledVersionsForTesting(
+            new LinkedHashMap<>(Map.of(
+                    "0.35.0", "/dummy/bin/compactc-0.35.0",
+                    "0.34.0", "/dummy/bin/compactc-0.34.0"
+            ))
+    );
+    MidnightProjectSettings.getInstance(getProject()).selectedCompilerVersion = "0.35.0";
+    getProject().getMessageBus().syncPublisher(CompactCompilerEventListener.TOPIC).onCompilerStateChanged();
+
+    waitForCards(panel, 2);
+    waitForCardActive(panel, "0.35.0");
+
+    CompactInstalledVersionCard card35 = findCard(panel, "0.35.0");
+    assertNotNull("Newly downloaded 0.35.0 card must appear after topic update", card35);
+    assertTrue("Newly downloaded 0.35.0 card must be active", card35.isActive());
+  }
+
+  public void testDropdownSelectionUpdatesCardsImmediately() {
+    dev.verloren.midnight.version.CompactVersionManager.setInstalledVersionsForTesting(
+            new LinkedHashMap<>(Map.of(
+                    "0.35.0", "/dummy/bin/compactc-0.35.0",
+                    "0.34.0", "/dummy/bin/compactc-0.34.0"
+            ))
+    );
+    MidnightProjectSettings.getInstance(getProject()).selectedCompilerVersion = "0.35.0";
+
+    CompactCompilerPanel panel = new CompactCompilerPanel(getProject());
+    Disposer.register(getTestRootDisposable(), panel);
+
+    panel.refreshVersions();
+    waitForCards(panel, 2);
+
+    ComboBox<CompactCompilerPanel.ToolchainItem> combo = panel.getVersionComboBox();
+    for (int i = 0; i < combo.getItemCount(); i++) {
+      CompactCompilerPanel.ToolchainItem item = combo.getItemAt(i);
+      if (item != null && "0.34.0".equals(item.version())) {
+        combo.setSelectedIndex(i);
+        break;
+      }
     }
-    return false;
+
+    waitForCardActive(panel, "0.34.0");
+    CompactInstalledVersionCard card34 = findCard(panel, "0.34.0");
+    CompactInstalledVersionCard card35 = findCard(panel, "0.35.0");
+    assertNotNull(card34);
+    assertNotNull(card35);
+    assertTrue("Selected 0.34.0 card must become active", card34.isActive());
+    assertFalse("Previous 0.35.0 card must become inactive", card35.isActive());
+  }
+
+  public void testRapidCardClicksDebounceToLastVersion() {
+    dev.verloren.midnight.version.CompactVersionManager.setInstalledVersionsForTesting(
+            new LinkedHashMap<>(Map.of(
+                    "0.35.0", "/dummy/bin/compactc-0.35.0",
+                    "0.34.0", "/dummy/bin/compactc-0.34.0",
+                    "0.31.1", "/dummy/bin/compactc-0.31.1"
+            ))
+    );
+    MidnightProjectSettings settings = MidnightProjectSettings.getInstance(getProject());
+    settings.selectedCompilerVersion = "0.35.0";
+
+    CompactCompilerPanel panel = new CompactCompilerPanel(getProject());
+    Disposer.register(getTestRootDisposable(), panel);
+
+    panel.refreshVersions();
+    waitForCards(panel, 3);
+
+    AtomicInteger commitCount = new AtomicInteger(0);
+    getProject().getMessageBus().connect(getTestRootDisposable())
+            .subscribe(CompactCompilerEventListener.TOPIC, commitCount::incrementAndGet);
+
+    CompactInstalledVersionCard card34 = findCard(panel, "0.34.0");
+    CompactInstalledVersionCard card311 = findCard(panel, "0.31.1");
+    assertNotNull(card34);
+    assertNotNull(card311);
+
+    dispatchClick(card34);
+    dispatchClick(card311);
+
+    long deadline = System.currentTimeMillis() + 5000;
+    while (System.currentTimeMillis() < deadline && !"0.31.1".equals(settings.selectedCompilerVersion)) {
+      PlatformTestUtil.dispatchAllEventsInIdeEventQueue();
+      TimeoutUtil.sleep(25);
+    }
+    PlatformTestUtil.dispatchAllEventsInIdeEventQueue();
+
+    assertEquals("Last clicked version 0.31.1 must be committed", "0.31.1", settings.selectedCompilerVersion);
+    assertEquals("Rapid clicks must debounce into a single activation commit", 1, commitCount.get());
+  }
+
+  public void testStaleInactiveCardBlocksDeletingLiveActiveCompiler() {
+    MidnightProjectSettings.getInstance(getProject()).selectedCompilerVersion = "0.34.0";
+    AtomicInteger refreshCount = new AtomicInteger(0);
+
+    // Construct card with stale isActive=false even though 0.34.0 is live-active in settings
+    CompactInstalledVersionCard staleCard = new CompactInstalledVersionCard(
+            getProject(),
+            "0.34.0",
+            false,
+            refreshCount::incrementAndGet
+    );
+
+    JButton deleteBtn = findDeleteButton(staleCard);
+    assertNotNull("Stale inactive card has a delete button", deleteBtn);
+    deleteBtn.doClick();
+
+    assertEquals("Live active guard must block deletion and trigger refresh", 1, refreshCount.get());
+    assertEquals("0.34.0", MidnightProjectSettings.getInstance(getProject()).selectedCompilerVersion);
+  }
+
+  private void dispatchClick(Component target) {
+    target.dispatchEvent(new MouseEvent(target, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0, 5, 5, 1, false));
+  }
+
+  private CompactInstalledVersionCard findCard(CompactCompilerPanel panel, String version) {
+    for (Component c : panel.getCardsContainer().getComponents()) {
+      if (c instanceof CompactInstalledVersionCard card && version.equals(card.getVersion())) {
+        return card;
+      }
+    }
+    return null;
+  }
+
+  private JButton findDeleteButton(Container container) {
+    for (Component comp : container.getComponents()) {
+      if (comp instanceof JButton btn) return btn;
+      if (comp instanceof Container c) {
+        JButton nested = findDeleteButton(c);
+        if (nested != null) return nested;
+      }
+    }
+    return null;
+  }
+
+  private void waitForCardActive(CompactCompilerPanel panel, String version) {
+    long deadline = System.currentTimeMillis() + 5000;
+    while (System.currentTimeMillis() < deadline) {
+      PlatformTestUtil.dispatchAllEventsInIdeEventQueue();
+      CompactInstalledVersionCard card = findCard(panel, version);
+      if (card != null && card.isActive()) {
+        return;
+      }
+      TimeoutUtil.sleep(50);
+    }
+  }
+
+  private boolean hasDeleteButton(Container container) {
+    return findDeleteButton(container) != null;
   }
 
   private void assertNoButtonOrAdvancedControls(Container container) {

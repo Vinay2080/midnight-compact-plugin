@@ -8,7 +8,9 @@ import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.ComboBox;
 import com.intellij.openapi.ui.Messages;
+import dev.verloren.midnight.annotator.CompactProblemUtil;
 import dev.verloren.midnight.settings.MidnightProjectSettings;
+import dev.verloren.midnight.settings.MidnightSettingsState;
 import dev.verloren.midnight.toolwindow.CompactCompilerPanel.ToolchainItem;
 import dev.verloren.midnight.version.CompactVersionManager;
 import org.jetbrains.annotations.NotNull;
@@ -35,7 +37,7 @@ final class CompactToolchainSelectionHandler {
 
   void handleSelection(@NotNull ToolchainItem selected, @NotNull SelectionGuard guard) {
     if (selected.isInstalled()) {
-      applySelectedVersion(selected.version());
+      activateInstalledVersion(selected.version());
       return;
     }
 
@@ -84,10 +86,26 @@ final class CompactToolchainSelectionHandler {
     return null;
   }
 
+  /**
+   * Applies the selected installed version, refreshes panel cards, and restarts code analysis.
+   */
+  void activateInstalledVersion(@NotNull String version) {
+    applySelectedVersion(version);
+    onVersionsRefreshed.run();
+    CompactProblemUtil.clearProblemsAndRestart(project, null);
+  }
+
   void applySelectedVersion(@NotNull String version) {
     MidnightProjectSettings settings = MidnightProjectSettings.getInstance(project);
     if (settings != null) {
       settings.selectedCompilerVersion = version;
+    }
+    String installedExe = CompactVersionManager.getInstalledExecutable(version);
+    if (installedExe != null) {
+      MidnightSettingsState state = MidnightSettingsState.getInstance();
+      if (state != null) {
+        state.compilerPath = installedExe;
+      }
     }
   }
 
@@ -102,8 +120,7 @@ final class CompactToolchainSelectionHandler {
                 return;
               }
               if (success) {
-                applySelectedVersion(version);
-                onVersionsRefreshed.run();
+                activateInstalledVersion(version);
               } else {
                 revertToInstalledVersion(version, guard);
               }
