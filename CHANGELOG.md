@@ -23,6 +23,7 @@
 - Fixed pragma version quick fixes for unknown or unsupported Compact language and compiler versions to report a clear unsupported-version message and offer only updating the pragma to match the active compiler instead of attempting a bogus download.
 - Fixed Compact compiler downloads by querying live GitHub Releases metadata (supporting `.zip`, `.tar.gz`, and `.tar.xz` archives), loading the user login `PATH` in WSL for `yarn fetch-compactc` fallbacks, and displaying clear error notifications instead of reverting silently on failure.
 - Fixed `Uint<0>` bounds checking so zero-bit unsigned integers are treated as strictly `0` rather than defaulting to `Uint<256>`, and added support for SemVer build metadata suffixes when parsing compiler `--version` strings.
+- Fixed Compact standard library `PublicAddress` definition to match `Either<ContractAddress, UserAddress>`, replaced invalid `Secp256r1`/`Curve25519` type names with the actual `*Base`/`*Scalar`/`*Point` elliptic curve types, synced `Secp256r1EcdsaSignature`/`Ed25519Signature` verification circuits, and added missing `0.34.0`–`0.35.0` native functions to syntax highlighting.
 
 ## [1.5.0] - 2026-12-07
 
