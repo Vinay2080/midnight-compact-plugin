@@ -8,7 +8,7 @@
 
 **Tech Stack:** IntelliJ Platform SDK 2026.2 (`EditorColorsManager`, `TextAttributesKey`, `<additionalTextAttributes>`), Java 25, JUnit / `BasePlatformTestCase`, Checkstyle, ArchUnit.
 
-**Spec:** [`.ai/future-improvements/highlighter-default-color-schemes.md`](../../../.ai/future-improvements/highlighter-default-color-schemes.md) and [`ADR-024`](../../../.ai/decisions/ADR-024-semantic-syntax-highlighting-and-color-settings.md)
+**Spec:** [`.ai/future-improvements/c-highlighter-default-color-schemes.md`](../../../.ai/future-improvements/c-highlighter-default-color-schemes.md) and [`ADR-024`](../../../.ai/decisions/ADR-024-semantic-syntax-highlighting-and-color-settings.md)
 
 ## Global Constraints
 
@@ -102,7 +102,7 @@ Expected: PASS (all tests in `CompactDefaultColorSchemesTest`, `CompactColorSett
 ### Task 3: MCP Inspections, Multi-Gate Verification & State Synchronization
 
 **Files:**
-- Modify: `.ai/future-improvements/highlighter-default-color-schemes.md`
+- Modify: `.ai/future-improvements/c-highlighter-default-color-schemes.md`
 - Modify: `.ai/future-improvements/README.md`
 - Modify: `.ai/decisions/ADR-024-semantic-syntax-highlighting-and-color-settings.md`
 - Modify: `.ai/project-state.yaml`
@@ -122,4 +122,4 @@ Expected: `build/verification-report.json` has `overall_status: "PASSED"`.
 
 - [x] **Step 3: Synchronize documentation, state files, and user-facing `CHANGELOG.md`**
 
-Update `highlighter-default-color-schemes.md` (status: Completed), `ADR-024`, `.ai/project-state.yaml`, `.ai/context/current-state.md`, `.ai/handoff.md`, and `CHANGELOG.md` (`## [Unreleased]`). Present results and request user approval before committing/merging to `master`.
+Update `c-highlighter-default-color-schemes.md` (status: Completed), `ADR-024`, `.ai/project-state.yaml`, `.ai/context/current-state.md`, `.ai/handoff.md`, and `CHANGELOG.md` (`## [Unreleased]`). Present results and request user approval before committing/merging to `master`.

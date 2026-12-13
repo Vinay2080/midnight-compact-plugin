@@ -14,7 +14,7 @@
 
 ## Context
 
-While implementing the lexer optimization and parity plan (`.ai/future-improvements/lexer-optimizations-and-parity.md`), `CompactLexer`, `CompactNumberScanner`, and `CompactSyntaxHighlighter` were audited line-by-line against `references/lexer.ss` (`(#\0 - #\9)`, `uax31-start?`, `uax31-part?`, SemVer literals, and string escape syntax).
+While implementing the lexer optimization and parity plan (`.ai/future-improvements/c-lexer-optimizations-and-parity.md`), `CompactLexer`, `CompactNumberScanner`, and `CompactSyntaxHighlighter` were audited line-by-line against `references/lexer.ss` (`(#\0 - #\9)`, `uax31-start?`, `uax31-part?`, SemVer literals, and string escape syntax).
 
 ## Root Cause
 
@@ -59,4 +59,4 @@ Always inspect lexer digit, identifier, and version predicates against `referenc
 
 - `ADR-001-handwritten-lexer-and-parser.md`
 - `ADR-024-two-tier-semantic-syntax-highlighting.md`
-- `.ai/future-improvements/lexer-optimizations-and-parity.md`
+- `.ai/future-improvements/c-lexer-optimizations-and-parity.md`

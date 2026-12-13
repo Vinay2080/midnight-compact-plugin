@@ -8,7 +8,7 @@
 
 **Tech Stack:** IntelliJ Platform SDK 2026.2 (`PsiElement`, `PsiReference`, `ASTNode`, `RecursionManager`), Java 25 (`record`, switch expressions, immutable collections), JUnit / `BasePlatformTestCase`, Checkstyle, ArchUnit.
 
-**Spec:** [`.ai/future-improvements/compact-version-updates-and-parity.md`](../../../.ai/future-improvements/compact-version-updates-and-parity.md) (Section 1), [`ADR-003`](../../../.ai/decisions/ADR-003-lightweight-structural-type-inference.md), [`ADR-009`](../../../.ai/decisions/ADR-009-strict-alignment-with-upstream-compact-type-grammar.md)
+**Spec:** [`.ai/future-improvements/p-7-compact-version-updates-and-parity.md`](../../../.ai/future-improvements/p-7-compact-version-updates-and-parity.md) (Section 1), [`ADR-003`](../../../.ai/decisions/ADR-003-lightweight-structural-type-inference.md), [`ADR-009`](../../../.ai/decisions/ADR-009-strict-alignment-with-upstream-compact-type-grammar.md)
 
 ## Global Constraints
 
@@ -218,4 +218,4 @@ Expected: `build/verification-report.json` shows `"overall_status": "PASSED"` ac
 
 - [x] **Step 3: Record bug & update state/backlog docs**
 
-Create `.ai/bugs/2026-12-13-dot-call-type-inference-false-positives.md`, update `.ai/bugs/README.md`, `.ai/bugs/recurring-patterns.md` (incident #3 under PAT-004), `CHANGELOG.md` (`[Unreleased] -> Fixed`), `.ai/future-improvements/compact-version-updates-and-parity.md` (mark Section 1 resolved), `current-state.md`, `project-state.yaml`, and `handoff.md`, then re-read every modified doc per `.ai/workflow.md`.
+Create `.ai/bugs/2026-12-13-dot-call-type-inference-false-positives.md`, update `.ai/bugs/README.md`, `.ai/bugs/recurring-patterns.md` (incident #3 under PAT-004), `CHANGELOG.md` (`[Unreleased] -> Fixed`), `.ai/future-improvements/p-7-compact-version-updates-and-parity.md` (mark Section 1 resolved), `current-state.md`, `project-state.yaml`, and `handoff.md`, then re-read every modified doc per `.ai/workflow.md`.
