@@ -327,4 +327,14 @@ public class CompactTypeHierarchyTest extends BasePlatformTestCase {
     assertEquals("reset", circuits.get(1).getName());
     assertEquals("Void", circuits.get(1).getType().name());
   }
+
+  public void testUintZeroBounds() {
+    CompactUintType uint0 = CompactUintType.parse("Uint<0>");
+    assertNotNull(uint0);
+    assertEquals(Integer.valueOf(0), uint0.bits());
+    assertEquals(java.math.BigInteger.ZERO, uint0.min());
+    assertEquals(java.math.BigInteger.ZERO, uint0.max());
+    assertTrue(uint0.fits(java.math.BigInteger.ZERO));
+    assertFalse(uint0.fits(java.math.BigInteger.ONE));
+  }
 }

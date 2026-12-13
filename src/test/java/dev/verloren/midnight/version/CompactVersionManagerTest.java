@@ -171,17 +171,36 @@ public class CompactVersionManagerTest {
     Assert.assertTrue(CompactVersionManager.isKnownLanguageVersion("0.27.0"));
     Assert.assertTrue(CompactVersionManager.isKnownLanguageVersion("0.27"));
     Assert.assertTrue(CompactVersionManager.isKnownLanguageVersion("0.20.0"));
-    Assert.assertFalse(CompactVersionManager.isKnownLanguageVersion("0.28.0"));
+    Assert.assertTrue(CompactVersionManager.isKnownLanguageVersion("0.28.0"));
+    Assert.assertTrue(CompactVersionManager.isKnownLanguageVersion("0.29.0"));
+    Assert.assertFalse(CompactVersionManager.isKnownLanguageVersion("0.99.0"));
     Assert.assertFalse(CompactVersionManager.isKnownLanguageVersion("9.9.9"));
     Assert.assertFalse(CompactVersionManager.isKnownLanguageVersion(""));
     Assert.assertFalse(CompactVersionManager.isKnownLanguageVersion(null));
 
+    Assert.assertTrue(CompactVersionManager.isKnownToolchainVersion("0.37.0"));
+    Assert.assertTrue(CompactVersionManager.isKnownToolchainVersion("0.36.1"));
+    Assert.assertTrue(CompactVersionManager.isKnownToolchainVersion("0.36.0"));
     Assert.assertTrue(CompactVersionManager.isKnownToolchainVersion("0.35.0"));
     Assert.assertTrue(CompactVersionManager.isKnownToolchainVersion("0.26.2"));
-    Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion("0.36.0"));
+    Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion("0.99.0"));
     Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion("9.9.9"));
     Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion(""));
     Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion(null));
+  }
+
+  @Test
+  public void testLatestReleases036And037Mappings() {
+    Assert.assertTrue(CompactVersionManager.KNOWN_VERSIONS.contains("0.37.0"));
+    Assert.assertTrue(CompactVersionManager.KNOWN_VERSIONS.contains("0.36.1"));
+    Assert.assertTrue(CompactVersionManager.KNOWN_VERSIONS.contains("0.36.0"));
+    Assert.assertEquals("0.37.0", CompactVersionManager.resolveToolchainVersionForLanguage("0.29.0"));
+    Assert.assertEquals("0.36.1", CompactVersionManager.resolveToolchainVersionForLanguage("0.28.0"));
+    Assert.assertEquals("0.29.0", CompactVersionManager.getLanguageVersionForToolchain("0.37.0"));
+    Assert.assertEquals("0.28.0", CompactVersionManager.getLanguageVersionForToolchain("0.36.1"));
+    Assert.assertEquals("0.28.0", CompactVersionManager.getLanguageVersionForToolchain("0.36.0"));
+    Assert.assertEquals("Midnight Ledger 9", CompactVersionManager.getLedgerVersionForToolchain("0.37.0"));
+    Assert.assertEquals("Midnight Ledger 9", CompactVersionManager.getLedgerVersionForToolchain("0.36.1"));
   }
 
   @Test

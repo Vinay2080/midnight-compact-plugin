@@ -109,7 +109,7 @@ public record CompactUintType(
         // Subcase 2b: Bit-width syntax "bits"
         try {
           int bits = Integer.parseInt(inner);
-          if (bits > 0) {
+          if (bits >= 0) {
             return ofBits(bits);
           }
         } catch (NumberFormatException ignored) {

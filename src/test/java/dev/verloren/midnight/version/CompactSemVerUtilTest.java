@@ -83,4 +83,19 @@ public class CompactSemVerUtilTest {
     Assert.assertEquals("0.25.0", CompactSemVerUtil.extractVersion("0.25.0"));
     Assert.assertEquals("0.23", CompactSemVerUtil.extractVersion("0.23"));
   }
+
+  @Test
+  public void testParseAndCompareDevAndBuildMetadataVersions() {
+    CompactSemVerUtil.SemVer devBuild = CompactSemVerUtil.parse("0.36.0-dev+abc1234");
+    CompactSemVerUtil.SemVer release = CompactSemVerUtil.parse("0.36.0");
+    Assert.assertNotNull("SemVer with build metadata should parse cleanly", devBuild);
+    Assert.assertNotNull(release);
+    Assert.assertEquals(0, devBuild.major());
+    Assert.assertEquals(36, devBuild.minor());
+    Assert.assertEquals(0, devBuild.patch());
+    Assert.assertEquals("dev", devBuild.preRelease());
+    Assert.assertTrue("Stable release 0.36.0 should rank newer than 0.36.0-dev+abc1234",
+        release.compareTo(devBuild) > 0);
+    Assert.assertTrue(CompactSemVerUtil.satisfiesConstraint("0.36.0-dev+abc1234", ">= 0.35.0"));
+  }
 }

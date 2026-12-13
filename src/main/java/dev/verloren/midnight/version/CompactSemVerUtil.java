@@ -15,11 +15,11 @@ import java.util.regex.Pattern;
 public final class CompactSemVerUtil {
 
   private static final Pattern SEMVER_PATTERN = Pattern.compile(
-      "^v?(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(?:-([0-9A-Za-z.-]+))?$"
+      "^v?(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$"
   );
 
   private static final Pattern CONSTRAINT_PATTERN = Pattern.compile(
-      "(>=|<=|>|<|==|=|\\^|~)?\\s*v?(\\d+(?:\\.\\d+)?(?:\\.\\d+)?(?:-[0-9A-Za-z.-]+)?)"
+      "(>=|<=|>|<|==|=|\\^|~)?\\s*v?(\\d+(?:\\.\\d+)?(?:\\.\\d+)?(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?)"
   );
 
   /**

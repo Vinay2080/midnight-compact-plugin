@@ -23,9 +23,9 @@ public final class CompactDefaultTemplatePropertiesProvider implements DefaultTe
   public static final String COMPILER_VERSION = "COMPILER_VERSION";
 
   public static final String DEFAULT_FALLBACK_COMPILER_VERSION =
-      CompactVersionManager.KNOWN_VERSIONS.getFirst(); // "0.34.0"
+      CompactVersionManager.KNOWN_VERSIONS.getFirst();
   public static final String DEFAULT_FALLBACK_LANGUAGE_VERSION =
-      CompactVersionManager.getLanguageVersionForToolchain(DEFAULT_FALLBACK_COMPILER_VERSION); // "0.26.0"
+      CompactVersionManager.getLanguageVersionForToolchain(DEFAULT_FALLBACK_COMPILER_VERSION);
 
   @Override
   public void fillProperties(@NotNull PsiDirectory directory, @NotNull Properties props) {
@@ -47,7 +47,7 @@ public final class CompactDefaultTemplatePropertiesProvider implements DefaultTe
 
   /**
    * Resolves the active Compact language version for the given project, mapping toolchain release
-   * versions to source language specifications, or falling back to the latest supported release (0.26.0).
+   * versions to source language specifications, or falling back to {@link #DEFAULT_FALLBACK_LANGUAGE_VERSION}.
    */
   public static @NotNull String resolveLanguageVersion(@Nullable Project project) {
     if (project != null) {
@@ -60,7 +60,7 @@ public final class CompactDefaultTemplatePropertiesProvider implements DefaultTe
   }
 
   /**
-   * Resolves the active compiler toolchain version for the given project or falls back to 0.34.0.
+   * Resolves the active compiler toolchain version for the given project or falls back to {@link #DEFAULT_FALLBACK_COMPILER_VERSION}.
    */
   public static @NotNull String resolveCompilerVersion(@Nullable Project project) {
     if (project != null) {
