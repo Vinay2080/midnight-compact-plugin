@@ -322,14 +322,14 @@ All 68 test suites extend IntelliJ test base classes (`ParsingTestCase` or `Base
 | `dev.verloren.midnight.intention.CompactPhase28IntentionsTest`              | Editor Intentions       | `BasePlatformTestCase` | 12         |
 | `dev.verloren.midnight.lexer.LexerTest`                                     | Tokenization            | Standalone JUnit 4     | 12         |
 | `dev.verloren.midnight.parameterInfo.CompactParameterInfoHandlerTest`       | Parameter Info          | `BasePlatformTestCase` | 12         |
-| `dev.verloren.midnight.type.CompactTypeHierarchyTest`                       | Type Engine & Hierarchy | `BasePlatformTestCase` | 15         |
+| `dev.verloren.midnight.type.CompactTypeHierarchyTest`                       | Type Engine & Hierarchy | `BasePlatformTestCase` | 16         |
 | `dev.verloren.midnight.annotator.CompactExternalAnnotatorTest`              | External Linter         | `BasePlatformTestCase` | 11         |
 | `dev.verloren.midnight.findUsages.CompactFindUsagesTest`                    | Find Usages             | `BasePlatformTestCase` | 10         |
 | `dev.verloren.midnight.ide.templates.CompactDeclarationNameGeneratorTest`   | Template Name Generator | `BasePlatformTestCase` | 10         |
 | `dev.verloren.midnight.ide.templates.CompactDeclarationTemplateTriggerTest` | Template Triggers       | `BasePlatformTestCase` | 10         |
 | `dev.verloren.midnight.reference.CompactReferenceTest`                      | Scope & References      | `BasePlatformTestCase` | 9          |
 | `dev.verloren.midnight.editor.CompactDocCommentEnterTest`                   | Doc Comment Enter       | `BasePlatformTestCase` | 9          |
-| `dev.verloren.midnight.stdlib.CompactStandardLibraryTest`                   | Standard Library        | `BasePlatformTestCase` | 9          |
+| `dev.verloren.midnight.stdlib.CompactStandardLibraryTest`                   | Standard Library        | `BasePlatformTestCase` | 10         |
 | `dev.verloren.midnight.structure.CompactStructureViewTest`                  | Structure View          | `BasePlatformTestCase` | 9          |
 | `dev.verloren.midnight.refactoring.CompactRenameTest`                       | Refactoring & Rename    | `BasePlatformTestCase` | 9          |
 | `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest`       | Inspections & Fixes     | `BasePlatformTestCase` | 12         |
@@ -372,7 +372,7 @@ All 68 test suites extend IntelliJ test base classes (`ParsingTestCase` or `Base
 | `dev.verloren.midnight.parser.ExpressionParserTest`                         | Parsing & AST           | `ParsingTestCase`      | 1          |
 | `dev.verloren.midnight.parser.DeclarationParserTest`                        | Parsing & AST           | `ParsingTestCase`      | 1          |
 | `dev.verloren.midnight.highlighter.CompactColorSettingsPageTest`            | Color Settings          | `BasePlatformTestCase` | 1          |
-| **Total Across Executed Suites (see `current-state.md` for full breakdown)** |                         |                        | **844 (92 suites)** |
+| **Total Across Executed Suites (see `current-state.md` for full breakdown)** |                         |                        | **846 (92 suites)** |
 
 ---
 
@@ -390,7 +390,7 @@ The following architectural components are mature, verified, and **MUST NOT be r
    - Never execute external compiler processes or blocking disk operations on the EDT.
    - Never mutate PSI or VFS state outside a `WriteCommandAction` on the EDT.
 5. **Zero Test Regressions**:
-   - All **844 unit tests** across all **92 test suites** must pass (`./gradlew test`) before any task or feature is marked complete.
+   - All **846 unit tests** across all **92 test suites** must pass (`./gradlew test`) before any task or feature is marked complete.
 6. **Reference Code Discipline**:
    - Reference repositories (`compact/`, `intellij-rust/`, `intellij-elixir/`, `intellij-scala/`, `Rplugin/`) are read-only references. Never edit them or import them wholesale into the plugin build.
 7. **Architectural Decision Rigour**:

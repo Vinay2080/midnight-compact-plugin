@@ -7,6 +7,10 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 ## 1. Implementation Snapshot
 
 ### Implemented Subsystems
+- **Compact `0.34.0`–`0.35.0` Curve Types, `PublicAddress`, & Native Functions Parity (Unreleased)**:
+  - `standard-library.compact`: Fixed `export type PublicAddress = Either<ContractAddress, UserAddress>;` and added `reverseBytes32`, `Secp256r1EcdsaSignature`, `secp256r1EcdsaVerify`, `Ed25519Signature`, and `ed25519Verify`.
+  - `CompactPrimitiveType`, `CompactBuiltinTypeImpl`, `CompactTypeReferenceImpl`, `CompactHighlightingAnnotator`, `CompactTypeCompletionProvider`: Replaced `Secp256r1`/`Curve25519` with `*Base`/`*Scalar`/`*Point` curve types + `UserAddress` and populated missing `0.34.0`–`0.35.0` native functions (`keccak256`, `ecAdd`, `ecMul`, `ecMulGenerator`, `ownPublicKey`, `createZswapInput/Output`, etc.).
+  - Test Coverage: `CompactStandardLibraryTest` (10), `CompactTypeAndSizingCompletionTest` (17), `CompactAdvancedHighlightingTest` (3), `CompactTypeHierarchyTest` (16).
 - **Compact `0.36.0`/`0.36.1` (`0.28.0`), `0.37.0` (`0.29.0`), `Uint<0>`, & SemVer Build Metadata (Unreleased)**:
   - `CompactVersionManager`: Registered `"0.37.0"` (`0.29.0`), `"0.36.1"` (`0.28.0`), and `"0.36.0"` (`0.28.0`) in `RELEASES` and `KNOWN_VERSIONS`; updated New File `.ft` template fallback pragmas and `CompactDefaultTemplatePropertiesProvider` to `0.29.0`.
   - `CompactUintType` & `CompactSemVerUtil`: Fixed `Uint<0>` parsing (`bits >= 0`) to `[0, 0]` and added SemVer `+build` metadata tolerance (`+abc1234`) for `--version` strings.
@@ -204,9 +208,9 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 
 ## 2. Test Suite & Verification Metrics
 
-- **Total Tests**: **844 passing tests** (0 failures, 0 skipped, 100% success rate)
+- **Total Tests**: **846 passing tests** (0 failures, 0 skipped, 100% success rate)
 - **Active Test Suites**: **92 test classes**
-- **Execution Time**: ~2m 33s via `.\scripts\verify-patch.ps1 -AllTests`
+- **Execution Time**: ~2m 34s via `.\scripts\verify-patch.ps1 -AllTests`
 
 ### Test Suite Breakdown
 
@@ -229,7 +233,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 | `dev.verloren.midnight.type.CompactTypeInferenceTest` | 20 | Passed |
 | `dev.verloren.midnight.editor.CompactSmartEnterTest` | 15 | Passed |
 | `dev.verloren.midnight.navigation.CompactTypeDeclarationProviderTest` | 14 | Passed |
-| `dev.verloren.midnight.type.CompactTypeHierarchyTest` | 15 | Passed |
+| `dev.verloren.midnight.type.CompactTypeHierarchyTest` | 16 | Passed |
 | `dev.verloren.midnight.refactoring.CompactRenameTest` | 13 | Passed |
 | `dev.verloren.midnight.intention.CompactPhase28IntentionsTest` | 12 | Passed |
 | `dev.verloren.midnight.lexer.LexerTest` | 19 | Passed |
@@ -244,7 +248,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 | `dev.verloren.midnight.ide.templates.CompactDeclarationNameGeneratorTest` | 10 | Passed |
 | `dev.verloren.midnight.ide.templates.CompactDeclarationTemplateTriggerTest` | 10 | Passed |
 | `dev.verloren.midnight.structure.CompactStructureViewTest` | 9 | Passed |
-| `dev.verloren.midnight.stdlib.CompactStandardLibraryTest` | 9 | Passed |
+| `dev.verloren.midnight.stdlib.CompactStandardLibraryTest` | 10 | Passed |
 | `dev.verloren.midnight.reference.CompactReferenceTest` | 9 | Passed |
 | `dev.verloren.midnight.editor.CompactDocCommentEnterTest` | 9 | Passed |
 | `dev.verloren.midnight.inspection.CompactDotCallMismatchInspectionTest` | 8 | Passed |
@@ -290,7 +294,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 | `dev.verloren.midnight.parser.ExpressionParserTest` | 1 | Passed |
 | `dev.verloren.midnight.parser.DeclarationParserTest` | 1 | Passed |
 | `dev.verloren.midnight.run.CompactConsoleFilterTest` | 10 | Passed |
-| **Total Across All 92 Executed Suites** | **844** | **100% Passed** |
+| **Total Across All 92 Executed Suites** | **846** | **100% Passed** |
 
 ---
 

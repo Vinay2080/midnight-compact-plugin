@@ -1,10 +1,14 @@
 # Current Handoff
 
 ## Current Feature / Bug Fix
-`p-7` Slice A (`0.36.0`/`0.36.1`/`0.37.0` registry, template `0.29.0` defaults, `Uint<0>`, SemVer `+build` metadata) completed on `ai/rename-future-improvements` (`63898b9`). Next up: `p-7` Slice B (`0.34.0`–`0.35.0` builtin/stdlib/curve-type parity) or remaining `p-6` items (bare `pragma language_version 0.20.0` + missing `import`/`include` path checks).
+`p-7` Slice B (`0.34.0`–`0.35.0` curve types, `PublicAddress = Either<ContractAddress, UserAddress>`, native functions, and `Secp256r1`/`Ed25519` stdlib circuits) completed on `ai/rename-future-improvements` (`a7fcade`). Next up: `p-7` Slice C (`0.28.0`/`0.29.0` semantic inspection rules) or remaining `p-6` items (bare `pragma language_version 0.20.0` + missing `import`/`include` path checks).
 
 ## Status
 - **Accomplished**:
+  - **`p-7` Slice B — `0.34.0`–`0.35.0` Curve Types, `PublicAddress`, & Native Functions Parity (`ai/rename-future-improvements`, `a7fcade`)**:
+    - Replaced invalid `Secp256r1`/`Curve25519` with `*Base`/`*Scalar`/`*Point` types + `UserAddress` across `CompactPrimitiveType`, `CompactBuiltinTypeImpl`, `CompactTypeReferenceImpl`, `CompactHighlightingAnnotator`, and `CompactTypeCompletionProvider`.
+    - Fixed `PublicAddress = Either<ContractAddress, UserAddress>` and added `reverseBytes32`, `Secp256r1EcdsaSignature`, `secp256r1EcdsaVerify`, `Ed25519Signature`, and `ed25519Verify` in `standard-library.compact`; populated missing `0.34.0`–`0.35.0` native functions in `CompactHighlightingAnnotator`.
+    - Verification: JetBrains MCP `lint_files` clean (`0` new issues) and `verify-patch.ps1 -AllTests` passed (**846** tests across **92** suites, **0** failures, **0** skipped).
   - **`p-7` Slice A — `0.36.x`/`0.37.0` Registry, `Uint<0>`, & SemVer `+build` (`ai/rename-future-improvements`, `63898b9`)**:
     - Registered `0.37.0` (`0.29.0`), `0.36.1` (`0.28.0`), and `0.36.0` (`0.28.0`) in `CompactVersionManager`, updated all 4 `.ft` template fallback pragmas to `0.29.0`, fixed `Uint<0>` bounds (`bits >= 0`) in `CompactUintType`, and added `+build` metadata parsing to `CompactSemVerUtil`.
     - Verification: JetBrains MCP `lint_files` clean on production files and `verify-patch.ps1 -AllTests` passed (**844** tests across **92** suites, **0** failures, **0** skipped).
