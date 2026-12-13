@@ -1,6 +1,6 @@
 # Toolchain Panel Sync, Pragma Mismatch Detection & Unresolved Import Path Validation
 
-- **Status:** Planned
+- **Status:** In Progress (Items 2.1, 2.2 unknown-version guard, and 2.4 completed in `dfea0c6`, `759d4de`, `68734c6`; bare-pragma SemVer parity and `import`/`include` path checks remaining)
 - **Priority:** High (Fixes active UI desync, accidental active-compiler deletion, missed pragma mismatches, and silent broken imports)
 - **Risk:** Low–Medium (localized to `toolwindow`, `version`, `inspection`, `psi`, and `DaemonCodeAnalyzer` refresh triggers)
 - **Reported:** 2026-12-13 (via live testing on `untitled1/compact-contracts/.../AccessControl.compact`)
@@ -51,20 +51,21 @@
 
 ## 2. Planned Fixes
 
-1. **Tool Window Sync & Active Deletion Protection**:
+1. **[Done — `759d4de`] Tool Window Sync & Active Deletion Protection**:
    - Trigger `onVersionsRefreshed.run()` on every installed-version selection in `CompactToolchainSelectionHandler.handleSelection`.
    - Call `DaemonCodeAnalyzer.getInstance(project).restart()` whenever `selectedCompilerVersion` changes (or a version is installed/uninstalled).
    - Add a live guard in `CompactInstalledVersionCard.onDeleteClicked()` (and/or `CompactVersionManager`) checking `CompactToolchainUtil.getActiveCompilerVersion(project)` and `MidnightProjectSettings.selectedCompilerVersion`, blocking deletion of the currently active compiler with a clear notification and refreshing the panel.
-2. **Pragma Version Inspection, SemVer Parity & Unknown-Version Fallback**:
+   - *(Added)* Subscribed `CompactCompilerPanel` to `CompactCompilerEventListener.TOPIC` and added clickable card activation with 250 ms `Alarm` debouncing.
+2. **[Partial — unknown-version guard done in `dfea0c6`; bare SemVer & `>= 0.28.0` remaining] Pragma Version Inspection, SemVer Parity & Unknown-Version Fallback**:
    - Audit upstream `compact/compiler/*` version matching rules and fix bare-version pragmas (`0.20.0`) in `CompactSemVerUtil.satisfiesAndClauses` (not treating bare versions as `>=`).
    - Reproduce and fix why `>= 0.28.0;` failed to highlight on `untitled1` files, ensure `getLanguageVersionForToolchain` does not misinterpret unknown toolchain versions as language versions, and check `CompactPragmaVersionInspection` across unsaved/modified buffers.
-   - **Unknown / Non-Existent Version Guard & Pragma-Only Quick Fix:** Check whether the pragma's requested version actually exists in our known/supported release catalog (`CompactVersionManager`, e.g., `RELEASES` / `KNOWN_VERSIONS`) before offering any download action. When the version does not exist in our codebase/catalog:
+   - **[Done — `dfea0c6`] Unknown / Non-Existent Version Guard & Pragma-Only Quick Fix:** Check whether the pragma's requested version actually exists in our known/supported release catalog (`CompactVersionManager`, e.g., `RELEASES` / `KNOWN_VERSIONS`) before offering any download action. When the version does not exist in our codebase/catalog:
      - Report clearly in the inspection error message that the requested version is unknown/unsupported (does not exist).
      - Omit the `"Download and switch project compiler..."` quick fix and **only** offer [`CompactUpdatePragmaQuickFix`](../../src/main/java/dev/verloren/midnight/annotator/CompactUpdatePragmaQuickFix.java) to update the pragma to match the existing/active compiler version (when an active compiler is configured).
 3. **Missing `import` / `include` File Inspection**:
    - Extend `CompactUnresolvedReferenceInspection` (or split helper methods) to validate `CompactImportDeclarationImpl` (both `FILE` path strings and bare `MODULE` imports) and `CompactIncludeDeclarationImpl` target resolution (`resolveImportedFile()` / `resolveIncludedFile()`, while exempting `CompactStandardLibrary` / `standard-library`).
    - Restrict explicit `./` and `../` paths in `CompactPsiUtil.resolveRelativeCompactFile` so they do not falsely match unrelated content-root files.
-4. **Reliable Compiler Downloads & Actionable Failure Feedback (`CompactVersionInstaller`)**:
+4. **[Done — `68734c6`] Reliable Compiler Downloads & Actionable Failure Feedback (`CompactVersionInstaller`)**:
    - Query live GitHub Releases metadata (or support the official `compact` CLI / updated asset formats alongside verified candidate URLs) rather than relying solely on hardcoded `.zip` URLs.
    - Support login-shell/user PATH resolution when falling back in WSL and verify permissions/extraction cleanly under `~/.compact/versions/<ver>/`.
    - Surface detailed error notifications (HTTP status, asset URL tried, or WSL/CLI stderr) in `CompactToolchainSelectionHandler.triggerVersionDownload` instead of failing silently on revert.

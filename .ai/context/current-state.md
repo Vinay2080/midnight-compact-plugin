@@ -1,12 +1,17 @@
 # Current State
 
-Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Optimizations & Dot-Call Type Inference Fix)
+Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Optimizations, Dot-Call Fix, and Toolchain Panel Sync & Download Hardening)
 
 ---
 
 ## 1. Implementation Snapshot
 
 ### Implemented Subsystems
+- **Toolchain Panel Sync, Debounced Card Activation, Unknown Pragma Guard & Download Error Feedback (Unreleased)**:
+  - `CompactCompilerPanel`, `CompactInstalledVersionCard`, `CompactToolchainSelectionHandler`: Subscribed panel to `CompactCompilerEventListener.TOPIC`, removed duplicate `getInstalledVersions()` scans, added 250 ms `Alarm`-debounced click-to-activate on installed compiler cards, enforced live active-version deletion protection (`isLiveActiveVersion()`), and refreshed `DaemonCodeAnalyzer` on dropdown/card switches.
+  - `CompactVersionManager` & `CompactPragmaVersionInspection`: Added `isKnownLanguageVersion` / `isKnownToolchainVersion` catalog guards so unknown pragma versions report an unsupported-version error and offer only `CompactUpdatePragmaQuickFix`.
+  - `CompactReleaseAssetResolver` & `CompactVersionInstaller`: Added live GitHub Releases API asset matching (`.zip`, `.tar.gz`, `.tgz`, `.tar.xz`), WSL `bash -lc` login-shell fallback for `yarn fetch-compactc`, structured `InstallResult`, and `NotificationType.ERROR` balloons on failed downloads.
+  - Test Coverage: `CompactPragmaVersionInspectionTest` (11), `CompactCompilerPanelTest` (11), `CompactToolchainSelectionHandlerTest` (1), `CompactVersionManagerTest` (15).
 - **Dot-Method Call Type Inference, External Contracts & Generic Alias Resolution (Unreleased / ADR-003, ADR-009)**:
   - `CompactLedgerAdtRegistry`: Pure `dev.verloren.midnight.type` registry encoding all 8 circuit-callable ledger ADTs from `compact/compiler/midnight-ledger.ss` (`Kernel`, `Cell<T>`, `Counter`, `Set<T>`, `Map<K, V>`, `List<T>`, `MerkleTree<N, T>`, `HistoricMerkleTree<N, T>`) with uppercase single-letter type variable substitution and missing-arity `UNKNOWN` guards.
   - `CompactParameterizedType` & `CompactTypeReferenceImpl` & `CompactTypeDefinitionImpl`: Preserves numeric size parameters (`Bytes<32>`), enforces exact numeric size compatibility, normalizes multi-line parameterized types and PSI `GENERIC_ARGUMENT` children (supporting imported, aliased, and prefixed types inside generics), adds `RecursionGuard` protection (`TYPE_REF_GUARD`, `TYPE_DEF_GUARD`), and selects the direct RHS target `CompactTypeElement` child so generic parameters (`type MyEither<A> = ...`) are not mistaken for target types.

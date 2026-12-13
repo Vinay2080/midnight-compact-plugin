@@ -192,6 +192,7 @@ After creating or updating a bug record:
 ## 8. Chronological Bug Index
 
 | Date | Feature / Subsystem | Bug Title & Summary | Document Link | Severity | Status |
+| 2026-12-13 | toolwindow / version / inspection | Toolchain panel desync, stale active deletion, unknown pragma downloads, and silent download failures | [2026-12-13-toolchain-panel-sync-and-version-download-guard.md](2026-12-13-toolchain-panel-sync-and-version-download-guard.md) | High | Resolved |
 | 2026-12-13 | psi / type / inspection / reference | False-positive type mismatch, recursion, and rename captures on dot-method calls | [2026-12-13-dot-call-type-inference-false-positives.md](2026-12-13-dot-call-type-inference-false-positives.md) | High | Resolved |
 | 2026-12-08 | findUsages / highlighter / lexer | Surrogate-pair truncation in Find Usages word indexing and Tier-1 escape highlighting | [2026-12-08-words-scanner-and-escape-lexer-surrogate-handling.md](2026-12-08-words-scanner-and-escape-lexer-surrogate-handling.md) | Medium | Resolved |
 | 2026-12-07 | lexer / highlighter / parity | Non-ASCII digit acceptance, UTF-16 identifier truncation, multi-segment version validation, and Tier-1 escape parity | [2026-12-07-lexer-upstream-parity-and-version-validation.md](2026-12-07-lexer-upstream-parity-and-version-validation.md) | Medium | Resolved |
