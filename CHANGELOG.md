@@ -20,6 +20,7 @@
 - Fixed Find Usages indexing for supplementary Unicode identifiers so cross-file usage search locates declarations with non-BMP Unicode names, and prevented invalid string escape highlighting from splitting multi-byte Unicode character pairs.
 - Fixed Compact Compiler tool window synchronization so newly downloaded or switched compiler versions appear immediately in the installed cards list, and blocked uninstalling the currently active compiler even if a card's state was stale.
 - Fixed pragma version quick fixes for unknown or unsupported Compact language and compiler versions to report a clear unsupported-version message and offer only updating the pragma to match the active compiler instead of attempting a bogus download.
+- Fixed Compact compiler downloads by querying live GitHub Releases metadata (supporting `.zip`, `.tar.gz`, and `.tar.xz` archives), loading the user login `PATH` in WSL for `yarn fetch-compactc` fallbacks, and displaying clear error notifications instead of reverting silently on failure.
 
 ## [1.5.0] - 2026-12-07
 
