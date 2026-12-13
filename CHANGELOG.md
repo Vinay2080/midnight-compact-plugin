@@ -8,6 +8,7 @@
 - Added bundled Light and Dark default syntax highlighting color schemes for Compact contracts, giving built-in types, structs, enums, circuits, witnesses, parameters, local variables, ledger state, and state mutations distinct, high-contrast colors out of the box in IntelliJ's Light and Dark themes while keeping full customization in Settings.
 - Added instant syntax highlighting for escape sequences (including standard escapes, hex escapes, Unicode escapes, and invalid escapes) inside string literals directly in the editor.
 - Added full Unicode identifier support (including supplementary Unicode letters and combining marks) matching the upstream Compact compiler specification.
+- Added click-to-activate switching with debouncing on installed compiler cards in the Compact Compiler tool window, allowing rapid clicks to settle smoothly without redundant editor re-analysis.
 
 ### Changed
 - Optimized source tokenization and keyword recognition to avoid unnecessary text allocations and speed up syntax highlighting and parsing on large Compact contracts.
@@ -17,6 +18,8 @@
 - Fixed numeric size rendering and strict size checking for parameterized types (such as `Bytes<32>`) as well as generic type alias resolution.
 - Fixed numeric and version literal scanning to enforce strict ASCII digits, reject invalid multi-segment version literals (such as `1.2.3.4`), and flag malformed version tokens clearly in the editor.
 - Fixed Find Usages indexing for supplementary Unicode identifiers so cross-file usage search locates declarations with non-BMP Unicode names, and prevented invalid string escape highlighting from splitting multi-byte Unicode character pairs.
+- Fixed Compact Compiler tool window synchronization so newly downloaded or switched compiler versions appear immediately in the installed cards list, and blocked uninstalling the currently active compiler even if a card's state was stale.
+- Fixed pragma version quick fixes for unknown or unsupported Compact language and compiler versions to report a clear unsupported-version message and offer only updating the pragma to match the active compiler instead of attempting a bogus download.
 
 ## [1.5.0] - 2026-12-07
 
