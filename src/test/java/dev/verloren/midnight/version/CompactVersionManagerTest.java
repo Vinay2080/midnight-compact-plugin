@@ -165,5 +165,23 @@ public class CompactVersionManagerTest {
   public void testIsVersionInstalledGraceful() {
     Assert.assertFalse(CompactVersionManager.isVersionInstalled("999.999.999"));
   }
+
+  @Test
+  public void testIsKnownLanguageAndToolchainVersions() {
+    Assert.assertTrue(CompactVersionManager.isKnownLanguageVersion("0.27.0"));
+    Assert.assertTrue(CompactVersionManager.isKnownLanguageVersion("0.27"));
+    Assert.assertTrue(CompactVersionManager.isKnownLanguageVersion("0.20.0"));
+    Assert.assertFalse(CompactVersionManager.isKnownLanguageVersion("0.28.0"));
+    Assert.assertFalse(CompactVersionManager.isKnownLanguageVersion("9.9.9"));
+    Assert.assertFalse(CompactVersionManager.isKnownLanguageVersion(""));
+    Assert.assertFalse(CompactVersionManager.isKnownLanguageVersion(null));
+
+    Assert.assertTrue(CompactVersionManager.isKnownToolchainVersion("0.35.0"));
+    Assert.assertTrue(CompactVersionManager.isKnownToolchainVersion("0.26.2"));
+    Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion("0.36.0"));
+    Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion("9.9.9"));
+    Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion(""));
+    Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion(null));
+  }
 }
 

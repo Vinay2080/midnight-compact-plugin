@@ -92,34 +92,69 @@ public class CompactPragmaVersionInspection extends LocalInspectionTool {
     // Step 3: Handle case where no compiler is configured or installed
     if (activeVer == null || activeVer.trim().isEmpty()) {
       List<LocalQuickFix> fixes = buildCompilerQuickFixes(constraint, reqVer, isCompilerPragma, null);
-      holder.registerProblem(
-          pragma,
-          "No Compact compiler configured or installed satisfying pragma '" + constraint + "'",
-          ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
-          fixes.toArray(LocalQuickFix.EMPTY_ARRAY)
-      );
+      String desc = buildMissingCompilerDescription(constraint, reqVer, isCompilerPragma, fixes.isEmpty());
+      holder.registerProblem(pragma, desc, ProblemHighlightType.GENERIC_ERROR_OR_WARNING, fixes.toArray(LocalQuickFix.EMPTY_ARRAY));
       return;
     }
 
     // Step 4: Validate active version against SemVer constraint
     String effectiveActiveVer = isCompilerPragma ? activeVer : CompactVersionManager.getLanguageVersionForToolchain(activeVer);
-    boolean satisfies = CompactSemVerUtil.satisfiesConstraint(effectiveActiveVer, constraint);
-
-    if (!satisfies) {
+    if (!CompactSemVerUtil.satisfiesConstraint(effectiveActiveVer, constraint)) {
       List<LocalQuickFix> fixes = buildCompilerQuickFixes(constraint, reqVer, isCompilerPragma, activeVer);
+      boolean noCompilerFixes = fixes.isEmpty();
       fixes.add(new CompactUpdatePragmaQuickFix(activeVer));
-
-      String desc = isCompilerPragma
-          ? "Compact compiler (v" + activeVer + ") does not satisfy pragma constraint '" + constraint + "'"
-          : "Compact compiler (v" + activeVer + ", Language v" + effectiveActiveVer + ") does not satisfy pragma constraint '" + constraint + "'";
-
-      holder.registerProblem(
-          pragma,
-          desc,
-          ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
-          fixes.toArray(LocalQuickFix.EMPTY_ARRAY)
-      );
+      String desc = buildMismatchDescription(constraint, reqVer, isCompilerPragma, activeVer, effectiveActiveVer, noCompilerFixes);
+      holder.registerProblem(pragma, desc, ProblemHighlightType.GENERIC_ERROR_OR_WARNING, fixes.toArray(LocalQuickFix.EMPTY_ARRAY));
     }
+  }
+
+  /**
+   * Formats the problem description when no active Compact compiler is configured.
+   */
+  private static @NotNull String buildMissingCompilerDescription(
+      @NotNull String constraint,
+      @Nullable String reqVer,
+      boolean isCompilerPragma,
+      boolean noCompilerFixes
+  ) {
+    if (noCompilerFixes && reqVer != null && !reqVer.isBlank() && !isKnownTargetVersion(reqVer, isCompilerPragma)) {
+      return "Unknown or unsupported Compact " + (isCompilerPragma ? "compiler" : "language")
+          + " version '" + reqVer + "' — no matching compiler is available to download or switch to.";
+    }
+    return "No Compact compiler configured or installed satisfying pragma '" + constraint + "'";
+  }
+
+  /**
+   * Formats the problem description when the active compiler does not satisfy the pragma constraint.
+   */
+  private static @NotNull String buildMismatchDescription(
+      @NotNull String constraint,
+      @Nullable String reqVer,
+      boolean isCompilerPragma,
+      @NotNull String activeVer,
+      @NotNull String effectiveActiveVer,
+      boolean noCompilerFixes
+  ) {
+    if (noCompilerFixes && reqVer != null && !reqVer.isBlank() && !isKnownTargetVersion(reqVer, isCompilerPragma)) {
+      return isCompilerPragma
+          ? "Unknown or unsupported Compact compiler version '" + reqVer + "' (active compiler v" + activeVer + "). Update pragma to match the active compiler."
+          : "Unknown or unsupported Compact language version '" + reqVer + "' (active compiler v" + activeVer + ", Language v" + effectiveActiveVer + "). Update pragma to match the active compiler.";
+    }
+    return isCompilerPragma
+        ? "Compact compiler (v" + activeVer + ") does not satisfy pragma constraint '" + constraint + "'"
+        : "Compact compiler (v" + activeVer + ", Language v" + effectiveActiveVer + ") does not satisfy pragma constraint '" + constraint + "'";
+  }
+
+  /**
+   * Returns whether {@code reqVer} is a recognized release version in {@link CompactVersionManager}.
+   */
+  private static boolean isKnownTargetVersion(@Nullable String reqVer, boolean isCompilerPragma) {
+    if (reqVer == null || reqVer.isBlank()) {
+      return false;
+    }
+    return isCompilerPragma
+        ? CompactVersionManager.isKnownToolchainVersion(reqVer)
+        : CompactVersionManager.isKnownLanguageVersion(reqVer);
   }
 
   /**
@@ -161,8 +196,8 @@ public class CompactPragmaVersionInspection extends LocalInspectionTool {
       }
     }
 
-    // 2. Offer to download and switch to the exact required version if not already installed and offered
-    if (reqVer != null && !reqVer.isBlank()) {
+    // 2. Offer to download and switch only if the requested version exists in the known release catalog
+    if (reqVer != null && !reqVer.isBlank() && isKnownTargetVersion(reqVer, isCompilerPragma)) {
       String reqToolchain = isCompilerPragma
           ? CompactVersionManager.cleanVersion(reqVer)
           : CompactVersionManager.resolveToolchainVersionForLanguage(reqVer);

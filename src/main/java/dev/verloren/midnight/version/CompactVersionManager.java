@@ -123,6 +123,28 @@ public final class CompactVersionManager {
     return clean;
   }
 
+  /**
+   * Checks whether {@code languageVersion} exists in the known {@link #RELEASES} catalog.
+   */
+  public static boolean isKnownLanguageVersion(@Nullable String languageVersion) {
+    if (languageVersion == null || languageVersion.isBlank()) {
+      return false;
+    }
+    String clean = cleanVersion(languageVersion);
+    return RELEASES.stream().anyMatch(r -> r.language.equals(clean));
+  }
+
+  /**
+   * Checks whether {@code toolchainVersion} exists in {@link #KNOWN_VERSIONS} or {@link #RELEASES}.
+   */
+  public static boolean isKnownToolchainVersion(@Nullable String toolchainVersion) {
+    if (toolchainVersion == null || toolchainVersion.isBlank()) {
+      return false;
+    }
+    String clean = cleanVersion(toolchainVersion);
+    return KNOWN_VERSIONS.contains(clean) || RELEASES.stream().anyMatch(r -> r.toolchain.equals(clean));
+  }
+
   public static @Nullable String getLedgerVersionForToolchain(@NotNull String toolchainVersion) {
     String clean = cleanVersion(toolchainVersion);
     for (ReleaseMapping r : RELEASES) {

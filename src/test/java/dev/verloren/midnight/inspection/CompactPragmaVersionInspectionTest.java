@@ -255,4 +255,85 @@ public class CompactPragmaVersionInspectionTest extends BasePlatformTestCase {
         .anyMatch(f -> f.getText().contains("Switch project compiler to Compact 0.34.0"));
     assertTrue("Should offer switching to installed compiler 0.34.0 for compiler_version pragma", hasSwitch034);
   }
+
+  @SuppressWarnings("unchecked")
+  public void testUnknownLanguageVersionOffersOnlyUpdatePragmaQuickFix() {
+    MidnightProjectSettings settings = MidnightProjectSettings.getInstance(getProject());
+    settings.selectedCompilerVersion = "0.34.0"; // Language 0.26.0
+    settings.customCompilerPath = "";
+
+    SequencedMap<String, String> installed = new TreeMap<>(Comparator.reverseOrder());
+    installed.put("0.34.0", "/mock/bin/0.34.0");
+    CompactVersionManager.setInstalledVersionsForTesting(installed);
+
+    String code = "pragma <caret>language_version >= 0.28.0;\n";
+    myFixture.enableInspections(CompactPragmaVersionInspection.class);
+    myFixture.configureByText(CompactFileType.INSTANCE, code);
+
+    List<HighlightInfo> errors = myFixture.doHighlighting().stream()
+        .filter(h -> h.getSeverity() == HighlightSeverity.ERROR)
+        .toList();
+    assertFalse("Should report error for unknown language version 0.28.0", errors.isEmpty());
+    String desc = errors.getFirst().getDescription().toLowerCase();
+    assertTrue("Error should indicate unknown or unsupported version, got: " + desc,
+        desc.contains("unknown") || desc.contains("unsupported"));
+
+    List<IntentionAction> fixes = myFixture.getAllQuickFixes();
+    boolean hasDownload = fixes.stream().anyMatch(f -> f.getText().contains("Download and switch"));
+    assertFalse("Should NOT offer bogus download quick fix for unknown language version 0.28.0", hasDownload);
+    assertEquals("Should offer only Update Pragma quick fix", 1, fixes.size());
+    assertTrue(fixes.getFirst().getText().contains("Update pragma to match active compiler"));
+  }
+
+  @SuppressWarnings("unchecked")
+  public void testUnknownCompilerVersionOffersOnlyUpdatePragmaQuickFix() {
+    MidnightProjectSettings settings = MidnightProjectSettings.getInstance(getProject());
+    settings.selectedCompilerVersion = "0.34.0";
+    settings.customCompilerPath = "";
+
+    SequencedMap<String, String> installed = new TreeMap<>(Comparator.reverseOrder());
+    installed.put("0.34.0", "/mock/bin/0.34.0");
+    CompactVersionManager.setInstalledVersionsForTesting(installed);
+
+    String code = "pragma <caret>compiler_version 9.9.9;\n";
+    myFixture.enableInspections(CompactPragmaVersionInspection.class);
+    myFixture.configureByText(CompactFileType.INSTANCE, code);
+
+    List<HighlightInfo> errors = myFixture.doHighlighting().stream()
+        .filter(h -> h.getSeverity() == HighlightSeverity.ERROR)
+        .toList();
+    assertFalse("Should report error for unknown compiler version 9.9.9", errors.isEmpty());
+    String desc = errors.getFirst().getDescription().toLowerCase();
+    assertTrue("Error should indicate unknown or unsupported version, got: " + desc,
+        desc.contains("unknown") || desc.contains("unsupported"));
+
+    List<IntentionAction> fixes = myFixture.getAllQuickFixes();
+    boolean hasDownload = fixes.stream().anyMatch(f -> f.getText().contains("Download and switch"));
+    assertFalse("Should NOT offer bogus download quick fix for unknown compiler version 9.9.9", hasDownload);
+    assertEquals("Should offer only Update Pragma quick fix", 1, fixes.size());
+    assertTrue(fixes.getFirst().getText().contains("Update pragma to match active compiler"));
+  }
+
+  @SuppressWarnings("unchecked")
+  public void testLocallyInstalledUnlistedCompilerStillOfferedToSwitch() {
+    MidnightProjectSettings settings = MidnightProjectSettings.getInstance(getProject());
+    settings.selectedCompilerVersion = "0.34.0";
+    settings.customCompilerPath = "";
+
+    SequencedMap<String, String> installed = new TreeMap<>(Comparator.reverseOrder());
+    installed.put("0.36.0", "/mock/bin/0.36.0");
+    installed.put("0.34.0", "/mock/bin/0.34.0");
+    CompactVersionManager.setInstalledVersionsForTesting(installed);
+
+    String code = "pragma <caret>language_version >= 0.28.0;\n";
+    myFixture.enableInspections(CompactPragmaVersionInspection.class);
+    myFixture.configureByText(CompactFileType.INSTANCE, code);
+    myFixture.doHighlighting();
+
+    List<IntentionAction> fixes = myFixture.getAllQuickFixes();
+    boolean hasSwitch036 = fixes.stream().anyMatch(f -> f.getText().contains("Switch project compiler to Compact 0.36.0"));
+    boolean hasDownload = fixes.stream().anyMatch(f -> f.getText().contains("Download and switch"));
+    assertTrue("Locally installed 0.36.0 should still be offered to switch", hasSwitch036);
+    assertFalse("Should NOT offer download for unknown 0.28.0", hasDownload);
+  }
 }
