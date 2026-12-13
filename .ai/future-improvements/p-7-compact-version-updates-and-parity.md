@@ -11,7 +11,7 @@
   - [`CompactConstructorRestrictionInspection.java`](../../src/main/java/dev/verloren/midnight/inspection/CompactConstructorRestrictionInspection.java), [`CompactSealedFieldMutationInspection.java`](../../src/main/java/dev/verloren/midnight/inspection/CompactSealedFieldMutationInspection.java), [`CompactTypeMismatchInspection.java`](../../src/main/java/dev/verloren/midnight/inspection/CompactTypeMismatchInspection.java)
   - [`standard-library.compact`](../../src/main/resources/stdlib/standard-library.compact) & [`zkir-v3-library.compact`](../../src/main/resources/stdlib/zkir-v3-library.compact)
   - [`CompactUintType.java`](../../src/main/java/dev/verloren/midnight/type/CompactUintType.java) & [`CompactBuiltinTypeImpl.java`](../../src/main/java/dev/verloren/midnight/psi/CompactBuiltinTypeImpl.java)
-- **Related Docs:** [`semantic-inspections-parity.md`](semantic-inspections-parity.md), [`lexer-optimizations-and-parity.md`](lexer-optimizations-and-parity.md), [`ADR-003`](../decisions/ADR-003-lightweight-structural-type-inference.md), [`ADR-009`](../decisions/ADR-009-strict-alignment-with-upstream-compact-type-grammar.md)
+- **Related Docs:** [`p-1-semantic-inspections-parity.md`](p-1-semantic-inspections-parity.md), [`c-lexer-optimizations-and-parity.md`](c-lexer-optimizations-and-parity.md), [`ADR-003`](../decisions/ADR-003-lightweight-structural-type-inference.md), [`ADR-009`](../decisions/ADR-009-strict-alignment-with-upstream-compact-type-grammar.md)
 
 ---
 
@@ -81,7 +81,7 @@ Release facts (`compact/CHANGELOG.md`): `0.36.0` (`Nov 2, 2026`) and `0.36.1` (`
 4. **Stricter Cast Rules**:
    - Foreign field types (`Secp256k1Base`, `Secp256k1Scalar`, `Secp256r1Base`, `Secp256r1Scalar`, `Curve25519Base`, `Curve25519Scalar`) cannot cast to `Uint`.
    - Non-`Field` field types (including `JubjubScalar`) cannot cast to `Enum` or `Boolean`.
-   - Incorporate these rules when implementing cast validation (paired with [`semantic-inspections-parity.md`](semantic-inspections-parity.md) Item B2).
+   - Incorporate these rules when implementing cast validation (paired with [`p-1-semantic-inspections-parity.md`](p-1-semantic-inspections-parity.md) Item B2).
 
 ---
 
@@ -110,7 +110,7 @@ No new lexer keywords or breaking grammar productions were added in `0.37.0`; ch
    - **Target:** Include `sha512` alongside `persistentHash`/`keccak256` when implementing `Opaque` input checks in `CompactTypeMismatchInspection`.
 4. **Nested `Map` Disclosure Tracking (`0.36.113`)**:
    - Witness-derived values passed into nested ADT `Map` lookups/operations must be wrapped in `disclose(...)`.
-   - **Target:** Fold into multi-hop `disclose(...)` taint analysis in [`semantic-inspections-parity.md`](semantic-inspections-parity.md) (Group C).
+   - **Target:** Fold into multi-hop `disclose(...)` taint analysis in [`p-1-semantic-inspections-parity.md`](p-1-semantic-inspections-parity.md) (Group C).
 5. **Bidirectional `JubjubScalar` <-> `Bytes<32>` Casts (`0.36.109`)**:
    - `JubjubScalar as Bytes<32>` and `Bytes<32> as JubjubScalar` are now valid casts. Allow this pair in future cast validation.
 6. **Duplicate Parameter / Pattern Conflicts & Struct Field Evaluation Order (`0.36.113`)**:

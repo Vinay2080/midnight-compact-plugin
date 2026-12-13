@@ -32,6 +32,7 @@
 - **Root Causes (Verified + Investigation Targets):**
   - **Bare Version Operator Bug (`>=` vs exact/semver):** [`CompactSemVerUtil.satisfiesAndClauses`](../../src/main/java/dev/verloren/midnight/version/CompactSemVerUtil.java#L141-L145) treats a bare pragma version without an operator (`pragma language_version 0.20.0;`) as `>= 0.20.0`, so newer compilers (`0.26.0`, `0.27.0`) wrongly satisfy `0.20.0`. Needs verification against upstream `compact/compiler/compiler.ss` / `version.ss` exact comparison rules.
   - **Missing Daemon Restart / `getActiveCompilerVersion` Fallbacks:** Switching versions does not call `DaemonCodeAnalyzer.getInstance(project).restart()`, and [`CompactToolchainUtil.getActiveCompilerVersion`](../../src/main/java/dev/verloren/midnight/run/CompactToolchainUtil.java#L244-L264) / [`CompactVersionManager.getLanguageVersionForToolchain`](../../src/main/java/dev/verloren/midnight/version/CompactVersionManager.java#L116-L124) must be audited for why `>= 0.28.0;` was suppressed across files in `untitled1` (also check leading-zero versions like `>= 027.0;` and IDE inspection/profile behavior).
+  - **Bogus Download Quick Fix for Non-Existent / Unsupported Versions:** [`CompactVersionManager.resolveToolchainVersionForLanguage`](../../src/main/java/dev/verloren/midnight/version/CompactVersionManager.java#L106-L114) falls back to returning the raw language version string (`return clean;`) when a language version (e.g. `0.28.0` or `9.9.9`) is not in `RELEASES`. [`CompactPragmaVersionInspection.buildCompilerQuickFixes`](../../src/main/java/dev/verloren/midnight/inspection/CompactPragmaVersionInspection.java#L164-L172) then blindly creates a `"Download and switch project compiler..."` quick fix for that non-existent (or mismatched historical) toolchain version instead of rejecting it and offering only to update the pragma to the existing compiler.
 
 ### 1.4 Non-Existent `import` & `include` Paths Not Flagged in Editor
 - **Symptom:** Imports targeting missing files (e.g., `import { Caller, IdentifierKind } from "../identifier/Identifier";`, `import "../identifier/Identifier" prefix Identifier_;`, `import "../utils/Utils" prefix Utils_;`) show no missing-file error/warning in the editor until `compactc` crashes at run time with `failed to locate file "../identifier/Identifier.compact"`.
@@ -54,9 +55,12 @@
    - Trigger `onVersionsRefreshed.run()` on every installed-version selection in `CompactToolchainSelectionHandler.handleSelection`.
    - Call `DaemonCodeAnalyzer.getInstance(project).restart()` whenever `selectedCompilerVersion` changes (or a version is installed/uninstalled).
    - Add a live guard in `CompactInstalledVersionCard.onDeleteClicked()` (and/or `CompactVersionManager`) checking `CompactToolchainUtil.getActiveCompilerVersion(project)` and `MidnightProjectSettings.selectedCompilerVersion`, blocking deletion of the currently active compiler with a clear notification and refreshing the panel.
-2. **Pragma Version Inspection & SemVer Parity**:
+2. **Pragma Version Inspection, SemVer Parity & Unknown-Version Fallback**:
    - Audit upstream `compact/compiler/*` version matching rules and fix bare-version pragmas (`0.20.0`) in `CompactSemVerUtil.satisfiesAndClauses` (not treating bare versions as `>=`).
    - Reproduce and fix why `>= 0.28.0;` failed to highlight on `untitled1` files, ensure `getLanguageVersionForToolchain` does not misinterpret unknown toolchain versions as language versions, and check `CompactPragmaVersionInspection` across unsaved/modified buffers.
+   - **Unknown / Non-Existent Version Guard & Pragma-Only Quick Fix:** Check whether the pragma's requested version actually exists in our known/supported release catalog (`CompactVersionManager`, e.g., `RELEASES` / `KNOWN_VERSIONS`) before offering any download action. When the version does not exist in our codebase/catalog:
+     - Report clearly in the inspection error message that the requested version is unknown/unsupported (does not exist).
+     - Omit the `"Download and switch project compiler..."` quick fix and **only** offer [`CompactUpdatePragmaQuickFix`](../../src/main/java/dev/verloren/midnight/annotator/CompactUpdatePragmaQuickFix.java) to update the pragma to match the existing/active compiler version (when an active compiler is configured).
 3. **Missing `import` / `include` File Inspection**:
    - Extend `CompactUnresolvedReferenceInspection` (or split helper methods) to validate `CompactImportDeclarationImpl` (both `FILE` path strings and bare `MODULE` imports) and `CompactIncludeDeclarationImpl` target resolution (`resolveImportedFile()` / `resolveIncludedFile()`, while exempting `CompactStandardLibrary` / `standard-library`).
    - Restrict explicit `./` and `../` paths in `CompactPsiUtil.resolveRelativeCompactFile` so they do not falsely match unrelated content-root files.
@@ -70,7 +74,7 @@
 ## 3. Verification Plan
 
 - Add unit/UI tests in `CompactCompilerPanelTest` (verifying card `Active` badge updates immediately on dropdown switch, `DaemonCodeAnalyzer` restart hook, and active-version deletion refusal).
-- Add tests in `CompactPragmaVersionInspectionTest` & `CompactSemVerUtilTest` covering bare `0.20.0` mismatches and `>= 0.28.0` vs `0.34.0`/`0.35.0`.
+- Add tests in `CompactPragmaVersionInspectionTest` & `CompactSemVerUtilTest` covering bare `0.20.0` mismatches, `>= 0.28.0` vs `0.34.0`/`0.35.0`, and unknown/non-existent pragma versions (verifying clear unsupported-version error text and that only `CompactUpdatePragmaQuickFix` is offered without a bogus download quick fix).
 - Add tests in `CompactUnresolvedReferenceInspectionTest` (or `CompactInspectionTest`) for missing `import` paths, missing prefixed `import "..." prefix P_;`, missing `import Module;`, and missing `include "...";`.
 - Add unit tests in `CompactVersionManagerTest` / `CompactCompilerPanelTest` covering release asset resolution, download failure result propagation, and visible error notification when installation fails.
 - Verify via JetBrains MCP (`get_file_problems`, `lint_files`) and `.\scripts\verify-patch.ps1 -AllTests`.
