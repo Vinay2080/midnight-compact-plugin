@@ -99,7 +99,7 @@ final class CompactPrimaryExpressionParser {
   }
 
   /**
-   * Disambiguates parenthesized sequences {@code (a + b)} from arrow lambdas {@code (x: Field) => ...}.
+   * Disambiguate parenthesized sequences {@code (a + b)} from arrow lambdas {@code (x: Field) => ...}.
    * Uses {@link #looksLikeLambdaExpression} to skip speculative markers on ordinary parens; if the
    * heuristic matches but {@code =>} is missing, {@link #tryParseLambdaExpression} rolls back cleanly.
    *
@@ -377,7 +377,7 @@ final class CompactPrimaryExpressionParser {
   /**
    * Returns {@code true} if {@code token} is a boolean, string, or natural-number literal.
    *
-   * @param token current token type (may be {@code null} at EOF).
+   * @param token current token type (maybe {@code null} at EOF).
    * @return {@code true} when {@code token} is an expression literal.
    */
   private static boolean isLiteral(@Nullable IElementType token) {
