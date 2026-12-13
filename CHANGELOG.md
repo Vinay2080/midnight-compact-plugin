@@ -10,6 +10,7 @@
 - Added full Unicode identifier support (including supplementary Unicode letters and combining marks) matching the upstream Compact compiler specification.
 - Added click-to-activate switching with debouncing on installed compiler cards in the Compact Compiler tool window, allowing rapid clicks to settle smoothly without redundant editor re-analysis.
 - Added support for Compact compiler toolchains v0.36.0 and v0.36.1 (Compact language version 0.28.0) and v0.37.0 (Compact language version 0.29.0), and updated New Compact File template fallback pragmas to `0.29.0`.
+- Added Compact 0.28.0 and 0.29.0 semantic checks flagging `pure` on external contract circuits (with quick fix), disallowed `Kernel` and `createZswapInput`/`createZswapOutput` calls in constructors, sealed ledger mutating method calls, undisclosed witness arguments on external contract calls, forbidden foreign-field casts, and `Opaque` inputs passed to `sha512`, `persistentHash`, `persistentCommit`, and `keccak256`.
 
 ### Changed
 - Optimized source tokenization and keyword recognition to avoid unnecessary text allocations and speed up syntax highlighting and parsing on large Compact contracts.
@@ -24,6 +25,7 @@
 - Fixed Compact compiler downloads by querying live GitHub Releases metadata (supporting `.zip`, `.tar.gz`, and `.tar.xz` archives), loading the user login `PATH` in WSL for `yarn fetch-compactc` fallbacks, and displaying clear error notifications instead of reverting silently on failure.
 - Fixed `Uint<0>` bounds checking so zero-bit unsigned integers are treated as strictly `0` rather than defaulting to `Uint<256>`, and added support for SemVer build metadata suffixes when parsing compiler `--version` strings.
 - Fixed Compact standard library `PublicAddress` definition to match `Either<ContractAddress, UserAddress>`, replaced invalid `Secp256r1`/`Curve25519` type names with the actual `*Base`/`*Scalar`/`*Point` elliptic curve types, synced `Secp256r1EcdsaSignature`/`Ed25519Signature` verification circuits, and added missing `0.34.0`–`0.35.0` native functions to syntax highlighting.
+- Fixed `assert(...)` expression typing so successful assertions resolve to empty tuple `Void` (`[]`) without triggering return-type mismatches.
 
 ## [1.5.0] - 2026-12-07
 
