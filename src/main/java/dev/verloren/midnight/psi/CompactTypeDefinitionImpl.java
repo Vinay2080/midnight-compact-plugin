@@ -1,6 +1,9 @@
 package dev.verloren.midnight.psi;
 
 import com.intellij.lang.ASTNode;
+import com.intellij.openapi.util.RecursionGuard;
+import com.intellij.openapi.util.RecursionManager;
+import com.intellij.psi.PsiElement;
 import com.intellij.psi.util.PsiTreeUtil;
 import dev.verloren.midnight.type.CompactPrimitiveType;
 import dev.verloren.midnight.type.CompactType;
@@ -17,8 +20,9 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li><b>Target Type Element Extraction:</b> Locates the RHS {@link CompactTypeElement} via
  *       {@link #getTargetTypeElement()}.</li>
- *   <li><b>Semantic Type Evaluation:</b> Overrides {@link #getType()} to return the semantic type of the aliased
- *       type reference child, allowing callers to transparently inspect the underlying type.</li>
+ *   <li><b>Semantic Type Evaluation:</b> Overrides {@link #getType()} to return the semantic type of any
+ *       aliased RHS {@link CompactTypeElement} (type references and built-in types such as {@code Bytes<32>}),
+ *       guarded against cyclic aliases via {@link #TYPE_DEF_GUARD}.</li>
  *   <li><b>Visitor Dispatch:</b> Dispatches {@link CompactVisitor#visitTypeDefinition(CompactTypeDefinition)}.</li>
  * </ul>
  * </p>
@@ -35,6 +39,8 @@ import org.jetbrains.annotations.Nullable;
  * @see CompactTypeReferenceImpl
  */
 public class CompactTypeDefinitionImpl extends CompactNamedElementImpl implements CompactTypeDefinition {
+  private static final RecursionGuard<PsiElement> TYPE_DEF_GUARD =
+      RecursionManager.createGuard("CompactTypeDefinitionType");
 
   /**
    * Constructs a type alias declaration PSI node wrapping the AST composite node.
@@ -52,21 +58,22 @@ public class CompactTypeDefinitionImpl extends CompactNamedElementImpl implement
    */
   @Override
   public @Nullable CompactTypeElement getTargetTypeElement() {
-    return PsiTreeUtil.findChildOfType(this, CompactTypeElement.class);
+    CompactTypeElement[] typeElements = PsiTreeUtil.getChildrenOfType(this, CompactTypeElement.class);
+    return typeElements != null && typeElements.length > 0 ? typeElements[typeElements.length - 1] : null;
   }
 
   /**
-   * Computes the semantic {@link CompactType} by evaluating the underlying type reference child.
+   * Computes the semantic {@link CompactType} by evaluating the underlying target type element.
    *
    * @return resolved semantic type, or {@link CompactPrimitiveType#UNKNOWN} if unresolvable
    */
   @Override
   public @NotNull CompactType getType() {
-    CompactTypeReferenceImpl typeRef = PsiTreeUtil.findChildOfType(this, CompactTypeReferenceImpl.class);
-    if (typeRef != null) {
-      return typeRef.getType();
-    }
-    return CompactPrimitiveType.UNKNOWN;
+    CompactType computed = TYPE_DEF_GUARD.doPreventingRecursion(this, false, () -> {
+      CompactTypeElement target = getTargetTypeElement();
+      return target != null ? target.getType() : CompactPrimitiveType.UNKNOWN;
+    });
+    return computed != null ? computed : CompactPrimitiveType.UNKNOWN;
   }
 
   /**

@@ -3,10 +3,15 @@ package dev.verloren.midnight.type;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import dev.verloren.midnight.CompactFileType;
+import dev.verloren.midnight.psi.CompactExternalCircuit;
+import dev.verloren.midnight.psi.CompactLedgerDeclarationImpl;
 import dev.verloren.midnight.psi.CompactStructDefinitionImpl;
+import dev.verloren.midnight.psi.CompactTypeReferenceImpl;
 
 import java.util.List;
 import java.util.Map;
+
+import static org.junit.Assert.assertNotEquals;
 
 /**
  * Multi-tier unit and mirror test suite for the first-class sealed {@link CompactType} hierarchy,
@@ -36,7 +41,7 @@ public class CompactTypeHierarchyTest extends BasePlatformTestCase {
     // Structural equality normalizes leading # prefix
     assertEquals(varT, varHashT);
     assertEquals(varT.hashCode(), varHashT.hashCode());
-    assertFalse(varT.equals(varVal));
+      assertNotEquals(varT, varVal);
 
     // Type variable is assignable to any concrete type (unification)
     assertTrue(varT.isAssignableTo(CompactPrimitiveType.FIELD));
@@ -236,5 +241,90 @@ public class CompactTypeHierarchyTest extends BasePlatformTestCase {
     CompactPrimitiveType tokenType = new CompactPrimitiveType("Token");
     assertFalse(tokenType.isAssignableTo(CompactPrimitiveType.FIELD));
     assertFalse(CompactPrimitiveType.FIELD.isAssignableTo(tokenType));
+  }
+
+  public void testMultiLineParameterizedLedgerTypeNormalized() {
+    myFixture.configureByText(CompactFileType.INSTANCE,
+            """
+                    ledger _operatorRoles: Map<Bytes<32>,
+                                                Map<Boolean, Field>>;
+                    """
+    );
+
+    CompactLedgerDeclarationImpl ledger = PsiTreeUtil.findChildOfType(
+            myFixture.getFile(),
+            CompactLedgerDeclarationImpl.class
+    );
+    assertNotNull("Ledger declaration should be parsed", ledger);
+
+    CompactType type = ledger.getType();
+    assertInstanceOf(type, CompactParameterizedType.class);
+    assertEquals("Map<Bytes<32>, Map<Boolean, Field>>", type.name());
+
+    CompactParameterizedType outerMap = (CompactParameterizedType) type;
+    assertEquals(2, outerMap.typeArguments().size());
+    assertInstanceOf(outerMap.typeArguments().get(1), CompactParameterizedType.class);
+
+    CompactType bytes32 = CompactTypeInferenceUtil.parseType("Bytes<32>");
+    CompactType bytes64 = CompactTypeInferenceUtil.parseType("Bytes<64>");
+    assertEquals("Bytes<32>", bytes32.name());
+    assertEquals("Bytes<64>", bytes64.name());
+    assertFalse("Bytes<32> must not be assignable to Bytes<64>", bytes32.isAssignableTo(bytes64));
+  }
+
+  public void testParameterizedTypeAliasResolutionAndMirror() {
+    myFixture.configureByText(CompactFileType.INSTANCE,
+            """
+                    struct Either<A, B> {
+                      is_left: Boolean,
+                      left: A,
+                      right: B
+                    }
+                    struct Result<TVal, TErr> {
+                      value: TVal,
+                      error: TErr
+                    }
+                    type MyEither<A> = Either<A, Boolean>;
+                    type MyResult<TVal, TErr> = Result<TVal, TErr>;
+                    circuit test(a: MyEither<Field>, b: MyResult<Field, Uint<8>>): [] {}
+                    """
+    );
+
+    List<CompactTypeReferenceImpl> typeRefs = List.copyOf(
+            PsiTreeUtil.findChildrenOfType(myFixture.getFile(), CompactTypeReferenceImpl.class)
+    );
+    CompactTypeReferenceImpl eitherUsage = typeRefs.stream()
+            .filter(ref -> "MyEither<Field>".equals(ref.getText()))
+            .findFirst()
+            .orElse(null);
+    CompactTypeReferenceImpl resultUsage = typeRefs.stream()
+            .filter(ref -> "MyResult<Field, Uint<8>>".equals(ref.getText()))
+            .findFirst()
+            .orElse(null);
+
+    assertNotNull("MyEither<Field> reference should exist", eitherUsage);
+    assertNotNull("MyResult<Field, Uint<8>> reference should exist", resultUsage);
+    assertEquals("Either<Field, Boolean>", eitherUsage.getType().name());
+    assertEquals("Result<Field, Uint<8>>", resultUsage.getType().name());
+  }
+
+  public void testExternalCircuitReturnType() {
+    myFixture.configureByText(CompactFileType.INSTANCE,
+            """
+                    contract Token {
+                      circuit balanceOf(id: Bytes<32>): Uint<64>;
+                      circuit reset(flag: Boolean): [];
+                    }
+                    """
+    );
+
+    List<CompactExternalCircuit> circuits = List.copyOf(
+            PsiTreeUtil.findChildrenOfType(myFixture.getFile(), CompactExternalCircuit.class)
+    );
+    assertEquals(2, circuits.size());
+    assertEquals("balanceOf", circuits.get(0).getName());
+    assertEquals("Uint<64>", circuits.get(0).getType().name());
+    assertEquals("reset", circuits.get(1).getName());
+    assertEquals("Void", circuits.get(1).getType().name());
   }
 }

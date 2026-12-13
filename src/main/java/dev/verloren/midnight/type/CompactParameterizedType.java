@@ -3,6 +3,7 @@ package dev.verloren.midnight.type;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -50,7 +51,7 @@ public record CompactParameterizedType(
       return rawName;
     }
     String args = typeArguments.stream()
-        .map(CompactType::name)
+        .map(arg -> arg instanceof CompactNumericLiteralType num ? num.rawText() : arg.name())
         .collect(Collectors.joining(", "));
     return rawName + "<" + args + ">";
   }
@@ -75,13 +76,7 @@ public record CompactParameterizedType(
           return false;
         }
         for (int i = 0; i < typeArguments.size(); i++) {
-          CompactType a = typeArguments.get(i);
-          CompactType b = otherParam.typeArguments().get(i);
-          // Type variables unify with anything
-          if (a instanceof CompactTypeVariable || b instanceof CompactTypeVariable) {
-            continue;
-          }
-          if (!a.isAssignableTo(b)) {
+          if (!isArgCompatible(typeArguments.get(i), otherParam.typeArguments().get(i))) {
             return false;
           }
         }
@@ -97,6 +92,17 @@ public record CompactParameterizedType(
       }
     }
     return false;
+  }
+
+  private static boolean isArgCompatible(@NotNull CompactType a, @NotNull CompactType b) {
+    if (a instanceof CompactTypeVariable || b instanceof CompactTypeVariable) {
+      return true;
+    }
+    if (a instanceof CompactNumericLiteralType(String rawA, BigInteger valA)
+        && b instanceof CompactNumericLiteralType(String rawB, BigInteger valB)) {
+      return Objects.equals(valA, valB) || rawA.equals(rawB);
+    }
+    return a.isAssignableTo(b);
   }
 
   @Override

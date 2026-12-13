@@ -113,9 +113,9 @@ public class CompactRecursiveCircuitInspection extends LocalInspectionTool {
             );
           }
         }
-      } else if (resolved == null) {
-        // Fallback for incomplete code where callee does not resolve yet but names match
-        CompactReferenceExprImpl ref = PsiTreeUtil.findChildOfType(call, CompactReferenceExprImpl.class);
+      } else if (resolved == null && !call.isDotCall()) {
+        // Fallback for incomplete code where plain callee does not resolve yet but names match
+        CompactReferenceExprImpl ref = PsiTreeUtil.getChildOfType(call, CompactReferenceExprImpl.class);
         if (ref != null && circuit.getName() != null && circuit.getName().equals(ref.getText())) {
           holder.registerProblem(
               call,

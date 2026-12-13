@@ -240,4 +240,54 @@ public class CompactRenameTest extends BasePlatformTestCase {
                     """
     );
   }
+
+  public void testRenameExternalContractCircuitUpdatesDotCalls() {
+    myFixture.configureByText(CompactFileType.INSTANCE,
+            """
+                    contract Token {
+                      circuit bal<caret>anceOf(id: Bytes<32>): Uint<64>;
+                    }
+                    ledger token: Token;
+                    circuit test(k: Bytes<32>): Uint<64> {
+                      return token.balanceOf(k);
+                    }
+                    """
+    );
+    myFixture.renameElementAtCaret("queryBalance");
+    myFixture.checkResult(
+            """
+                    contract Token {
+                      circuit queryBalance(id: Bytes<32>): Uint<64>;
+                    }
+                    ledger token: Token;
+                    circuit test(k: Bytes<32>): Uint<64> {
+                      return token.queryBalance(k);
+                    }
+                    """
+    );
+  }
+
+  public void testRenameLocalVariableDoesNotCorruptLedgerAdtDotCallMethod() {
+    myFixture.configureByText(CompactFileType.INSTANCE,
+            """
+                    ledger _map: Map<Bytes<32>, Boolean>;
+                    circuit test(): Uint<64> {
+                      const s<caret>ize = 1;
+                      const total = _map.size();
+                      return total;
+                    }
+                    """
+    );
+    myFixture.renameElementAtCaret("localCount");
+    myFixture.checkResult(
+            """
+                    ledger _map: Map<Bytes<32>, Boolean>;
+                    circuit test(): Uint<64> {
+                      const localCount = 1;
+                      const total = _map.size();
+                      return total;
+                    }
+                    """
+    );
+  }
 }

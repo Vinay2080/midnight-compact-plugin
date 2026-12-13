@@ -155,12 +155,15 @@ public class CompactTypeMismatchInspection extends LocalInspectionTool {
       return;
     }
 
+    boolean isVoidActual = "Void".equalsIgnoreCase(actualType.name());
     if (isVoidExpected) {
-      holder.registerProblem(
-          returnExpr,
-          "Type mismatch: expected 'Void', got '" + actualType.name() + "'",
-          ProblemHighlightType.GENERIC_ERROR_OR_WARNING
-      );
+      if (!isVoidActual) {
+        holder.registerProblem(
+            returnExpr,
+            "Type mismatch: expected 'Void', got '" + actualType.name() + "'",
+            ProblemHighlightType.GENERIC_ERROR_OR_WARNING
+        );
+      }
     } else if (!actualType.isAssignableTo(expectedType)) {
       holder.registerProblem(
           returnExpr,

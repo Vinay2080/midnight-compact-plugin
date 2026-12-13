@@ -112,8 +112,15 @@ public class CompactReferenceContributor extends PsiReferenceContributor {
               return new PsiReference[]{new CompactTypeReference(element, range)};
             }
 
-            // Step 6: Simple reference expressions and function/circuit call expressions
-            if (parent instanceof CompactReferenceExprImpl || parent instanceof CompactCallExprImpl) {
+            // Step 6: Simple reference expressions and plain vs. dot-call expressions
+            if (parent instanceof CompactReferenceExprImpl) {
+              return new PsiReference[]{new CompactValueReference(element, range)};
+            }
+            if (parent instanceof CompactCallExprImpl call) {
+              if (call.isDotCall()) {
+                PsiReference dotRef = element == call.getMethodIdentifier() ? call.getReference() : null;
+                return dotRef != null ? new PsiReference[]{dotRef} : PsiReference.EMPTY_ARRAY;
+              }
               return new PsiReference[]{new CompactValueReference(element, range)};
             }
 
