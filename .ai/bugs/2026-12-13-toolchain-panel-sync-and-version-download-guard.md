@@ -19,7 +19,7 @@
 
 ## Context
 
-Surfaced while auditing [`.ai/future-improvements/p-6-toolchain-panel-sync-and-import-validation.md`](../future-improvements/p-6-toolchain-panel-sync-and-import-validation.md) and testing `pragma language_version >= 0.28.0;` and compiler switching in the Compact Compiler sidebar tool window.
+Surfaced while auditing [`.ai/future-improvements/c-toolchain-panel-sync-and-import-validation.md`](../future-improvements/c-toolchain-panel-sync-and-import-validation.md) and testing `pragma language_version >= 0.28.0;` and compiler switching in the Compact Compiler sidebar tool window.
 
 ## Root Cause
 

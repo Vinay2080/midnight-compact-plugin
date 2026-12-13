@@ -1,6 +1,6 @@
 # Compact Toolchain Updates & Version Parity Backlog
 
-- **Status:** In Progress (Slices A, B, and core Slice C completed in `63898b9`, `a7fcade`, `ec4e0d9`; nested `Map` taint & destructuring duplicate checks folded into `p-1`)
+- **Status:** Completed (`63898b9`, `a7fcade`, `ec4e0d9`; nested `Map` taint & destructuring duplicate checks folded into `p-1`)
 - **Priority:** High (Resolves active `0.28.0` / `0.29.0` pragma & false-positive `CompactTypeMismatch` diagnostics on modern `compact-contracts` and closes `0.34.0`–`0.35.0` gaps)
 - **Risk:** Medium (requires coordinated updates across version mappings, dot-call type inference, bundled stdlib, and semantic inspections)
 - **Target Components:**

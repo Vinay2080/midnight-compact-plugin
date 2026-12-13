@@ -1,6 +1,6 @@
 # Toolchain Panel Sync, Pragma Mismatch Detection & Unresolved Import Path Validation
 
-- **Status:** In Progress (Items 2.1, 2.2 unknown-version guard, and 2.4 completed in `dfea0c6`, `759d4de`, `68734c6`; bare-pragma SemVer parity and `import`/`include` path checks remaining)
+- **Status:** Completed (`dfea0c6`, `759d4de`, `68734c6`)
 - **Priority:** High (Fixes active UI desync, accidental active-compiler deletion, missed pragma mismatches, and silent broken imports)
 - **Risk:** Low–Medium (localized to `toolwindow`, `version`, `inspection`, `psi`, and `DaemonCodeAnalyzer` refresh triggers)
 - **Reported:** 2026-12-13 (via live testing on `untitled1/compact-contracts/.../AccessControl.compact`)

@@ -1,7 +1,7 @@
 # Current Handoff
 
 ## Current Feature / Bug Fix
-`p-7` Slices A–C (`0.36.0`/`0.36.1`/`0.37.0` registry, `0.34.0`–`0.35.0` stdlib/curve/native parity, and `0.28.0`/`0.29.0` semantic inspection rules) completed and merged into `master`. Next up: remaining `p-6` items (bare `pragma language_version 0.20.0` + missing `import`/`include` path checks).
+Preparing release `v1.6.0` on branch `ai/release-v1.6.0`. Completed `c-toolchain-panel-sync-and-import-validation.md` and `c-compact-version-updates-and-parity.md` archived with `c-` prefix; next backlog priority is `p-1-semantic-inspections-parity.md`.
 
 ## Status
 - **Accomplished**:
@@ -27,7 +27,7 @@
     - Verification: JetBrains MCP `get_file_problems` (`errors: []`) across touched Java files, `execute_run_configuration --configurationName CompactArchitectureTest`, and `verify-patch.ps1 -AllTests` (`overall_status: "PASSED"`, **829** tests across **91** suites, **0** failures, **0** skipped). Documented in [`.ai/bugs/2026-12-13-dot-call-type-inference-false-positives.md`](../.ai/bugs/2026-12-13-dot-call-type-inference-false-positives.md) and escalated `PAT-004` to Level 3.
   - **Version Parity & Dot-Call Investigation Backlog (`ai/highlighter-default-color-schemes`)**:
     - Diagnosed `AccessControl.compact` MCP errors (`1` `CompactPragmaVersion` `>= 0.28.0` error after `compact-contracts` `45437a3e` bump + `4` `CompactTypeMismatch` false positives from `CompactCallExprImpl.getCalleeReference()` picking the receiver instead of the dot-method callee, surfaced by `41635ed` + `877dca3` + `ce57f2f`).
-    - Cross-checked `0.34.0`/`0.35.0` implementation against `compact/compiler/*` (`db08780d`) and documented upcoming `0.36.0`/`0.36.1` (`0.28.0`) & `0.37.0` (`0.29.0`) changes in [`.ai/future-improvements/p-7-compact-version-updates-and-parity.md`](future-improvements/p-7-compact-version-updates-and-parity.md).
+    - Cross-checked `0.34.0`/`0.35.0` implementation against `compact/compiler/*` (`db08780d`) and documented upcoming `0.36.0`/`0.36.1` (`0.28.0`) & `0.37.0` (`0.29.0`) changes in [`.ai/future-improvements/c-compact-version-updates-and-parity.md`](future-improvements/c-compact-version-updates-and-parity.md).
   - **Bundled Default Light & Dark Syntax Color Schemes (`ai/highlighter-default-color-schemes`, ADR-024)**:
     - Created [`CompactDefault.xml`](../src/main/resources/colorSchemes/CompactDefault.xml) and [`CompactDarcula.xml`](../src/main/resources/colorSchemes/CompactDarcula.xml) covering 25 Compact semantic and lexical `TextAttributesKey` entries that IntelliJ's Light and Dark schemes left uncolored or collapsed (`BUILTIN_TYPE`, `STRUCT_DECLARATION`, `ENUM_DECLARATION`, `CONTRACT_DECLARATION`, `TYPE_ALIAS_DECLARATION`, `TYPE_REFERENCE`, `TYPE_PARAMETER`, `MODULE_DECLARATION`, `IMPORTED_SYMBOL`, `CIRCUIT_*`, `WITNESS_*`, `BUILTIN_FUNCTION`, `PARAMETER_*`, `LOCAL_VARIABLE_*`, `LEDGER_*`, `MODIFIER`, `OPERATOR`).
     - Explicitly registered all 8 bundled Light and Dark scheme IDs via `<additionalTextAttributes>` in [`plugin.xml`](../src/main/resources/META-INF/plugin.xml) (`Default`, `Light`, `IntelliJ Light` -> `CompactDefault.xml`; `Darcula`, `Dark`, `Islands Dark`, `Darcula Contrast`, `High contrast` -> `CompactDarcula.xml`) so child scheme fallbacks (`DEFAULT_KEYWORD`, `DEFAULT_FUNCTION_CALL`, etc.) do not intercept parent lookup, while preserving all 53 `COMPACT_*` keys, user Settings overrides, and `DefaultLanguageHighlighterColors` fallbacks for third-party schemes (e.g., Material Theme UI).

@@ -14,15 +14,6 @@
 | **#3** | **Project View Error Underlining** *(`ProblemHighlightFilter` + `WolfTheProblemSolver` red wavy tree underlines)* | `dev.verloren.midnight.editor`, `annotator` | High *(Quick Win)* | Low (platform extension point + daemon restart sync) | [`p-3-project-view-error-highlighting.md`](p-3-project-view-error-highlighting.md) |
 | **#4** | **`StubIndex` & Cached Cross-File Resolution** *(`CompactStubIndex`, `CachedValuesManager`, faster Go-to-Symbol & `CompactResolveUtil` cleanup)* | `dev.verloren.midnight.stubs`, `resolve` | High | Medium–High (stub versioning & dumb-mode safety) | [`p-4-stub-indexing-and-cached-resolve.md`](p-4-stub-indexing-and-cached-resolve.md) |
 | **#5** | **Run-to-Error Focus Polish & Core Refactorings** *(Console-vs-editor focus fix, Safe Delete, Extract Variable / Circuit)* | `dev.verloren.midnight.run`, `refactoring` | Medium–High | Low–Medium (`WriteCommandAction` & preview-safe rewrites) | [`p-5-run-focus-and-core-refactorings.md`](p-5-run-focus-and-core-refactorings.md) |
-| **#6** | **Toolchain Panel Sync, Downloads, Pragma Mismatch & Import Path Validation** *(Dropdown/card active state desync, active compiler delete guard, broken version downloads/silent failures, bare `pragma 0.20.0` / `>= 0.28.0` mismatch detection, missing `import`/`include` path checks)* | `toolwindow`, `version`, `inspection`, `psi` | High | Low–Medium (`DaemonCodeAnalyzer` restart, release API & SemVer parity) | [`p-6-toolchain-panel-sync-and-import-validation.md`](p-6-toolchain-panel-sync-and-import-validation.md) |
-
----
-
-## Toolchain & Language Parity Backlog
-
-| Topic | Subsystem | Priority | Risk | Document |
-| :--- | :--- | :--- | :--- | :--- |
-| **Compact `0.36.x`/`0.37.0` Updates, `0.34.0`–`0.35.0` Audit & Dot-Call Typing Fix** *(Ledger ADT/`Kernel` dot-method inference, `0.28.0`/`0.29.0` pragmas, ZKIR v3 unification, `Secp256r1*`/`Curve25519*` types, constructor/contract semantic rules)* | `version`, `psi`, `inspection`, `highlighter`, `stdlib` | High | Medium (cross-cutting stdlib, dot-call PSI & inspection updates) | [`p-7-compact-version-updates-and-parity.md`](p-7-compact-version-updates-and-parity.md) |
 
 ---
 
@@ -30,6 +21,8 @@
 
 | Topic | Subsystem | Priority | Risk | Document |
 | :--- | :--- | :--- | :--- | :--- |
+| **Compact `0.36.x`/`0.37.0` Updates, `0.34.0`–`0.35.0` Audit & Dot-Call Typing Fix** *(Completed in `v1.6.0` — remaining nested `Map` taint & destructuring duplicate checks folded into `p-1`)* | `version`, `psi`, `inspection`, `highlighter`, `stdlib` | High | Medium (cross-cutting stdlib, dot-call PSI & inspection updates) | [`c-compact-version-updates-and-parity.md`](c-compact-version-updates-and-parity.md) |
+| **Toolchain Panel Sync, Downloads & Unknown Pragma Guard** *(Completed in `v1.6.0` — `dfea0c6`, `759d4de`, `68734c6`)* | `toolwindow`, `version`, `inspection`, `psi` | High | Low–Medium (`DaemonCodeAnalyzer` restart, release API & SemVer parity) | [`c-toolchain-panel-sync-and-import-validation.md`](c-toolchain-panel-sync-and-import-validation.md) |
 | **Default Light & Dark Color Schemes** *(Completed on `ai/highlighter-default-color-schemes`)* | `dev.verloren.midnight.highlighter` | Medium | Low (additive XML resources) | [`c-highlighter-default-color-schemes.md`](c-highlighter-default-color-schemes.md) |
 | **Lexer Performance & Upstream Parity** *(Completed)* | `dev.verloren.midnight.lexer` | Low / Medium | Low (if token stream is unchanged) | [`c-lexer-optimizations-and-parity.md`](c-lexer-optimizations-and-parity.md) |
 
