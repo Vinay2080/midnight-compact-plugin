@@ -62,13 +62,16 @@ Level 3: Chronic Anti-Pattern (>= 3 Occurrences)
 
 ### Pattern PAT-004: False Positive Inspections on Complex Expressions
 - **Category:** Semantic Analysis & Type Inference
-- **Occurrences:** 2 incidents
+- **Occurrences:** 3 incidents
   1. `2026-09-18-inspection-sealed-ledger-module-mutation.md` (Module scoping)
   2. `2026-09-18-inspection-ternary-return-type-mismatch.md` (Ternary expressions)
-- **Root Cause:** Inspecting syntactic leaf nodes without evaluating the enclosing AST container type or module boundary.
-- **Escalation Level:** **Level 2 (Emerging Anti-Pattern)**
+  3. `2026-12-13-dot-call-type-inference-false-positives.md` (Dot-method calls on Ledger ADTs, `Kernel`, external contracts, and generic type aliases)
+- **Root Cause:** Inspecting syntactic leaf nodes without evaluating the enclosing AST container type, receiver expression, or module boundary.
+- **Escalation Level:** **Level 3 (Chronic Anti-Pattern)**
 - **Enforcement:**
   - Rule codified in `.agents/rules/psi-parser.rules.md`. All inspections must verify enclosing declaration context before flagging errors.
+  - Structurally addressed for dot-calls at the PSI/type boundary via `CompactCallExprImpl` dot-call dispatch and `CompactLedgerAdtRegistry` (no hardcoded ADT workarounds in inspections).
+  - *Level 3 Proposal (awaiting user approval before editing protected `AGENTS.md`):* Elevate container/receiver-aware expression evaluation invariant to root `AGENTS.md` and add a targeted ArchUnit/Checkstyle guard against raw `findChildOfType` callee/target lookups where generic parameter lists or dot operators can appear.
 
 ### Pattern PAT-005: Path Traversal & Unvalidated File Boundaries
 - **Category:** File Operations & Security

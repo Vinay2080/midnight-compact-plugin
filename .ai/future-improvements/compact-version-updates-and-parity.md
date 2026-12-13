@@ -15,7 +15,9 @@
 
 ---
 
-## 1. Immediate Unblocking Bug: Dot-Method Call Type Inference (`AccessControl.compact` False Positives)
+## 1. Immediate Unblocking Bug: Dot-Method Call Type Inference (`AccessControl.compact` False Positives) — RESOLVED (`2026-12-13`)
+
+> **Status:** Resolved on branch `ai/fix-dot-call-type-inference`. See [`.ai/bugs/2026-12-13-dot-call-type-inference-false-positives.md`](../bugs/2026-12-13-dot-call-type-inference-false-positives.md). Remaining `AccessControl.compact` item is the `pragma language_version >= 0.28.0;` version entry in Section 3.1 (`0.36.0` / `0.36.1`).
 
 ### Root Cause
 1. [`CompactExpressionParser.parseDotExpression`](../../src/main/java/dev/verloren/midnight/parser/CompactExpressionParser.java#L133-L144) parses chained ledger/member calls like `_operatorRoles.member(...)` or `_adminRoles.lookup(...)` as:

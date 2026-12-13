@@ -13,6 +13,8 @@
 - Optimized source tokenization and keyword recognition to avoid unnecessary text allocations and speed up syntax highlighting and parsing on large Compact contracts.
 
 ### Fixed
+- Fixed false-positive type mismatch errors, false recursion warnings, and invalid rename targets on dot-method calls for ledger types (`Map`, `Set`, `Counter`, `Cell`, `List`, `MerkleTree`, `HistoricMerkleTree`), `Kernel`, and external contracts, including chained lookups, multi-line parameterized ledger types, imported or prefixed type arguments, and `[]`-returning mutations.
+- Fixed numeric size rendering and strict size checking for parameterized types (such as `Bytes<32>`) as well as generic type alias resolution.
 - Fixed numeric and version literal scanning to enforce strict ASCII digits, reject invalid multi-segment version literals (such as `1.2.3.4`), and flag malformed version tokens clearly in the editor.
 - Fixed Find Usages indexing for supplementary Unicode identifiers so cross-file usage search locates declarations with non-BMP Unicode names, and prevented invalid string escape highlighting from splitting multi-byte Unicode character pairs.
 

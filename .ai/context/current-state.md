@@ -1,12 +1,17 @@
 # Current State
 
-Last Updated: December 2026 (v1.5.0 + Unreleased Default Light & Dark Color Schemes & Lexer Optimizations)
+Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Optimizations & Dot-Call Type Inference Fix)
 
 ---
 
 ## 1. Implementation Snapshot
 
 ### Implemented Subsystems
+- **Dot-Method Call Type Inference, External Contracts & Generic Alias Resolution (Unreleased / ADR-003, ADR-009)**:
+  - `CompactLedgerAdtRegistry`: Pure `dev.verloren.midnight.type` registry encoding all 8 circuit-callable ledger ADTs from `compact/compiler/midnight-ledger.ss` (`Kernel`, `Cell<T>`, `Counter`, `Set<T>`, `Map<K, V>`, `List<T>`, `MerkleTree<N, T>`, `HistoricMerkleTree<N, T>`) with uppercase single-letter type variable substitution and missing-arity `UNKNOWN` guards.
+  - `CompactParameterizedType` & `CompactTypeReferenceImpl` & `CompactTypeDefinitionImpl`: Preserves numeric size parameters (`Bytes<32>`), enforces exact numeric size compatibility, normalizes multi-line parameterized types and PSI `GENERIC_ARGUMENT` children (supporting imported, aliased, and prefixed types inside generics), adds `RecursionGuard` protection (`TYPE_REF_GUARD`, `TYPE_DEF_GUARD`), and selects the direct RHS target `CompactTypeElement` child so generic parameters (`type MyEither<A> = ...`) are not mistaken for target types.
+  - `CompactCallExprImpl`, `CompactExternalCircuit`, `CompactExternalContractDeclarationImpl`, `CompactGenericParameterImpl`: Splits dot-call (`recv.method(args)`) vs plain-call dispatch with `CALL_TYPE_GUARD`, resolves external contract dot-calls cleanly (including imported aliases/prefixes and non-capturing rename support), returns `Void` for `[]` circuits, and guards `CompactReferenceContributor`, `CompactRecursiveCircuitInspection` (`!call.isDotCall()`), and `CompactTypeMismatchInspection` (`Void` returns in `[]` circuits).
+  - Test Coverage: `CompactLedgerAdtRegistryTest` (3), `CompactTypeHierarchyTest` (14), `CompactTypeInferenceTest` (20), `CompactTypeMismatchInspectionTest` (25), `CompactDotCallMismatchInspectionTest` (8, including `AccessControl` / `Identifier` / `Utils` module patterns), `CompactRenameTest` (13), and `CompactArchitectureTest` (4).
 - **Bundled Default Light & Dark Syntax Color Schemes (Unreleased / ADR-024)**:
   - `CompactDefault.xml` (`"Default"`, `"Light"`, `"IntelliJ Light"`) & `CompactDarcula.xml` (`"Darcula"`, `"Dark"`, `"Islands Dark"`, `"Darcula Contrast"`, `"High contrast"`): Bundled `<additionalTextAttributes>` color scheme overrides explicitly registered across all 8 bundled IntelliJ Light and Dark schemes in `plugin.xml`, providing WCAG AA (`>= 4.5:1`) contrast against `#FFFFFF`, `#191A1C`, `#1E1F22`, `#2B2B2B`, and `#000000` for 25 Compact semantic attributes (`COMPACT_MODIFIER`, `COMPACT_BUILTIN_TYPE`, `COMPACT_STRUCT_DECLARATION`, `COMPACT_ENUM_DECLARATION`, `COMPACT_CONTRACT_DECLARATION`, `COMPACT_TYPE_ALIAS_DECLARATION`, `COMPACT_TYPE_REFERENCE`, `COMPACT_TYPE_PARAMETER`, `COMPACT_MODULE_DECLARATION`, `COMPACT_IMPORTED_SYMBOL`, `COMPACT_CIRCUIT_*`, `COMPACT_WITNESS_*`, `COMPACT_BUILTIN_FUNCTION`, `COMPACT_PARAMETER_*`, `COMPACT_LOCAL_VARIABLE_*`, `COMPACT_LEDGER_*`, `COMPACT_OPERATOR`), including bold/underline mutation styling for `COMPACT_LEDGER_WRITE` and `COMPACT_LOCAL_VARIABLE_WRITE` while avoiding child-scheme fallback interception and keeping all 53 keys customizable in Settings.
   - Test Coverage: `CompactDefaultColorSchemesTest` (6 tests verifying scheme resource loading, key parity with `CompactHighlighterColors.DESCRIPTORS`, `plugin.xml` registration for all 8 bundled schemes, `EditorColorsManager` semantic distinction, child-scheme fallback interception fix, WCAG AA contrast against `#FFFFFF` / `#191A1C` / `#1E1F22` / `#2B2B2B` / `#000000`, and user override precedence).
@@ -190,9 +195,9 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Light & Dark Color Sche
 
 ## 2. Test Suite & Verification Metrics
 
-- **Total Tests**: **808 passing tests** (0 failures, 0 skipped, 100% success rate)
-- **Active Test Suites**: **89 test classes**
-- **Execution Time**: ~1m 47s via `./gradlew cleanTest test`
+- **Total Tests**: **829 passing tests** (0 failures, 0 skipped, 100% success rate)
+- **Active Test Suites**: **91 test classes**
+- **Execution Time**: ~2m 38s via `.\scripts\verify-patch.ps1 -AllTests`
 
 ### Test Suite Breakdown
 
@@ -211,9 +216,12 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Light & Dark Color Sche
 | `dev.verloren.midnight.resolve.CompactCrossFileResolveTest` | 17 | Passed |
 | `dev.verloren.midnight.highlighter.CompactHighlightingTest` | 16 | Passed |
 | `dev.verloren.midnight.ide.fileTemplates.CompactFileTemplateTest` | 15 | Passed |
-| `dev.verloren.midnight.type.CompactTypeInferenceTest` | 15 | Passed |
+| `dev.verloren.midnight.inspection.CompactTypeMismatchInspectionTest` | 25 | Passed |
+| `dev.verloren.midnight.type.CompactTypeInferenceTest` | 20 | Passed |
 | `dev.verloren.midnight.editor.CompactSmartEnterTest` | 15 | Passed |
 | `dev.verloren.midnight.navigation.CompactTypeDeclarationProviderTest` | 14 | Passed |
+| `dev.verloren.midnight.type.CompactTypeHierarchyTest` | 14 | Passed |
+| `dev.verloren.midnight.refactoring.CompactRenameTest` | 13 | Passed |
 | `dev.verloren.midnight.intention.CompactPhase28IntentionsTest` | 12 | Passed |
 | `dev.verloren.midnight.lexer.LexerTest` | 19 | Passed |
 | `dev.verloren.midnight.lexer.CompactCharClassifierAndLookupTest` | 7 | Passed |
@@ -222,7 +230,6 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Light & Dark Color Sche
 | `dev.verloren.midnight.highlighter.CompactDefaultColorSchemesTest` | 6 | Passed |
 | `dev.verloren.midnight.highlighter.CompactSyntaxHighlighterTest` | 4 | Passed |
 | `dev.verloren.midnight.parameterInfo.CompactParameterInfoHandlerTest` | 12 | Passed |
-| `dev.verloren.midnight.type.CompactTypeHierarchyTest` | 11 | Passed |
 | `dev.verloren.midnight.annotator.CompactExternalAnnotatorTest` | 11 | Passed |
 | `dev.verloren.midnight.findUsages.CompactFindUsagesTest` | 12 | Passed |
 | `dev.verloren.midnight.ide.templates.CompactDeclarationNameGeneratorTest` | 10 | Passed |
@@ -231,7 +238,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Light & Dark Color Sche
 | `dev.verloren.midnight.stdlib.CompactStandardLibraryTest` | 9 | Passed |
 | `dev.verloren.midnight.reference.CompactReferenceTest` | 9 | Passed |
 | `dev.verloren.midnight.editor.CompactDocCommentEnterTest` | 9 | Passed |
-| `dev.verloren.midnight.refactoring.CompactRenameTest` | 11 | Passed |
+| `dev.verloren.midnight.inspection.CompactDotCallMismatchInspectionTest` | 8 | Passed |
 | `dev.verloren.midnight.inspection.CompactPragmaVersionInspectionTest` | 8 | Passed |
 | `dev.verloren.midnight.run.CompactToolchainUtilTest` | 7 | Passed |
 | `dev.verloren.midnight.version.CompactVersionManagerTest` | 7 | Passed |
@@ -261,7 +268,8 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Light & Dark Color Sche
 | `dev.verloren.midnight.parser.StatementParserTest` | 3 | Passed |
 | `dev.verloren.midnight.CompactBundleTest` | 2 | Passed |
 | `dev.verloren.midnight.run.CompactRunConfigurationProducerTest` | 2 | Passed |
-| `dev.verloren.midnight.architecture.CompactArchitectureTest` | 2 | Passed |
+| `dev.verloren.midnight.architecture.CompactArchitectureTest` | 4 | Passed |
+| `dev.verloren.midnight.type.CompactLedgerAdtRegistryTest` | 3 | Passed |
 | `dev.verloren.midnight.navigation.CompactChooseByNameTest` | 2 | Passed |
 | `dev.verloren.midnight.parser.CompactParserDefinitionTest` | 2 | Passed |
 | `dev.verloren.midnight.parser.EndToEndParserTest` | 2 | Passed |
@@ -272,7 +280,7 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Light & Dark Color Sche
 | `dev.verloren.midnight.parser.ExpressionParserTest` | 1 | Passed |
 | `dev.verloren.midnight.parser.DeclarationParserTest` | 1 | Passed |
 | `dev.verloren.midnight.run.CompactConsoleFilterTest` | 10 | Passed |
-| **Total Across All 89 Executed Suites** | **808** | **100% Passed** |
+| **Total Across All 91 Executed Suites** | **829** | **100% Passed** |
 
 ---
 

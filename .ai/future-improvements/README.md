@@ -14,6 +14,7 @@
 | **#3** | **Project View Error Underlining** *(`ProblemHighlightFilter` + `WolfTheProblemSolver` red wavy tree underlines)* | `dev.verloren.midnight.editor`, `annotator` | High *(Quick Win)* | Low (platform extension point + daemon restart sync) | [`project-view-error-highlighting.md`](project-view-error-highlighting.md) |
 | **#4** | **`StubIndex` & Cached Cross-File Resolution** *(`CompactStubIndex`, `CachedValuesManager`, faster Go-to-Symbol & `CompactResolveUtil` cleanup)* | `dev.verloren.midnight.stubs`, `resolve` | High | Medium–High (stub versioning & dumb-mode safety) | [`stub-indexing-and-cached-resolve.md`](stub-indexing-and-cached-resolve.md) |
 | **#5** | **Run-to-Error Focus Polish & Core Refactorings** *(Console-vs-editor focus fix, Safe Delete, Extract Variable / Circuit)* | `dev.verloren.midnight.run`, `refactoring` | Medium–High | Low–Medium (`WriteCommandAction` & preview-safe rewrites) | [`run-focus-and-core-refactorings.md`](run-focus-and-core-refactorings.md) |
+| **#6** | **Toolchain Panel Sync, Downloads, Pragma Mismatch & Import Path Validation** *(Dropdown/card active state desync, active compiler delete guard, broken version downloads/silent failures, bare `pragma 0.20.0` / `>= 0.28.0` mismatch detection, missing `import`/`include` path checks)* | `toolwindow`, `version`, `inspection`, `psi` | High | Low–Medium (`DaemonCodeAnalyzer` restart, release API & SemVer parity) | [`toolchain-panel-sync-and-import-validation.md`](toolchain-panel-sync-and-import-validation.md) |
 
 ---
 
