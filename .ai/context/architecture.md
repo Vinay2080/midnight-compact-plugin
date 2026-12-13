@@ -372,7 +372,8 @@ All 68 test suites extend IntelliJ test base classes (`ParsingTestCase` or `Base
 | `dev.verloren.midnight.parser.ExpressionParserTest`                         | Parsing & AST           | `ParsingTestCase`      | 1          |
 | `dev.verloren.midnight.parser.DeclarationParserTest`                        | Parsing & AST           | `ParsingTestCase`      | 1          |
 | `dev.verloren.midnight.highlighter.CompactColorSettingsPageTest`            | Color Settings          | `BasePlatformTestCase` | 1          |
-| **Total Across Executed Suites (see `current-state.md` for full breakdown)** |                         |                        | **846 (92 suites)** |
+| `dev.verloren.midnight.inspection.CompactCastAndAssertTypingTest`            | Inspections & Fixes     | `BasePlatformTestCase` | 4          |
+| **Total Across Executed Suites (see `current-state.md` for full breakdown)** |                         |                        | **854 (93 suites)** |
 
 ---
 
@@ -390,7 +391,7 @@ The following architectural components are mature, verified, and **MUST NOT be r
    - Never execute external compiler processes or blocking disk operations on the EDT.
    - Never mutate PSI or VFS state outside a `WriteCommandAction` on the EDT.
 5. **Zero Test Regressions**:
-   - All **846 unit tests** across all **92 test suites** must pass (`./gradlew test`) before any task or feature is marked complete.
+   - All **854 unit tests** across all **93 test suites** must pass (`./gradlew test`) before any task or feature is marked complete.
 6. **Reference Code Discipline**:
    - Reference repositories (`compact/`, `intellij-rust/`, `intellij-elixir/`, `intellij-scala/`, `Rplugin/`) are read-only references. Never edit them or import them wholesale into the plugin build.
 7. **Architectural Decision Rigour**:

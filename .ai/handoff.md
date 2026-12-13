@@ -1,10 +1,13 @@
 # Current Handoff
 
 ## Current Feature / Bug Fix
-`p-7` Slice B (`0.34.0`–`0.35.0` curve types, `PublicAddress = Either<ContractAddress, UserAddress>`, native functions, and `Secp256r1`/`Ed25519` stdlib circuits) completed on `ai/rename-future-improvements` (`a7fcade`). Next up: `p-7` Slice C (`0.28.0`/`0.29.0` semantic inspection rules) or remaining `p-6` items (bare `pragma language_version 0.20.0` + missing `import`/`include` path checks).
+`p-7` Slices A–C (`0.36.0`/`0.36.1`/`0.37.0` registry, `0.34.0`–`0.35.0` stdlib/curve/native parity, and `0.28.0`/`0.29.0` semantic inspection rules) completed and merged into `master`. Next up: remaining `p-6` items (bare `pragma language_version 0.20.0` + missing `import`/`include` path checks).
 
 ## Status
 - **Accomplished**:
+  - **`p-7` Slice C — `0.28.0`/`0.29.0` Semantic Inspection Rules & `assert()` Typing (`ec4e0d9`)**:
+    - Added pure external contract circuit check + removal fix (`CompactPureCircuitInspection`, `CompactRemovePureModifierFix`), `Kernel`/`createZswapInput/Output` constructor restrictions (`CompactConstructorRestrictionInspection`), sealed ADT dot-call mutation detection (`CompactSealedFieldMutationInspection`), undisclosed external-contract witness call checks (`CompactUndisclosedWitnessInspection`), `Void` typing on `assert(...)` (`CompactAssertExprImpl`), foreign-field cast validation + `JubjubScalar <-> Bytes<32>` allowance, and `sha512`/`hash` `Opaque` argument rejection (`CompactCastAndCallValidator`, `CompactTypeMismatchInspection`).
+    - Verification: JetBrains MCP `lint_files` clean (`0` issues) and `verify-patch.ps1 -AllTests` passed (**854** tests across **93** suites, **0** failures, **0** skipped).
   - **`p-7` Slice B — `0.34.0`–`0.35.0` Curve Types, `PublicAddress`, & Native Functions Parity (`ai/rename-future-improvements`, `a7fcade`)**:
     - Replaced invalid `Secp256r1`/`Curve25519` with `*Base`/`*Scalar`/`*Point` types + `UserAddress` across `CompactPrimitiveType`, `CompactBuiltinTypeImpl`, `CompactTypeReferenceImpl`, `CompactHighlightingAnnotator`, and `CompactTypeCompletionProvider`.
     - Fixed `PublicAddress = Either<ContractAddress, UserAddress>` and added `reverseBytes32`, `Secp256r1EcdsaSignature`, `secp256r1EcdsaVerify`, `Ed25519Signature`, and `ed25519Verify` in `standard-library.compact`; populated missing `0.34.0`–`0.35.0` native functions in `CompactHighlightingAnnotator`.

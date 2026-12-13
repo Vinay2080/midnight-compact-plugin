@@ -7,6 +7,11 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 ## 1. Implementation Snapshot
 
 ### Implemented Subsystems
+- **Compact `0.28.0`/`0.29.0` Semantic Inspection Rules & `assert()` Typing (Unreleased)**:
+  - `CompactPureCircuitInspection` & `CompactRemovePureModifierFix`: Flagged `pure` on `CompactExternalCircuit` declarations with AST removal quick fix.
+  - `CompactConstructorRestrictionInspection` & `CompactSealedFieldMutationInspection`: Enforced `allowedInConstructor` checks on `Kernel` methods + `createZswapInput/Output`, and flagged mutating ADT dot-calls on `sealed ledger` fields outside `constructor`/`module`.
+  - `CompactUndisclosedWitnessInspection`, `CompactAssertExprImpl`, & `CompactCastAndCallValidator`: Flagged undisclosed witness arguments to external contract calls, typed `assert(...)` as `Void`, enforced foreign-field cast rules (allowing `JubjubScalar <-> Bytes<32>`), and rejected `Opaque` inputs on `sha512`/`persistentHash`/`persistentCommit`/`keccak256`.
+  - Test Coverage: `CompactPureAndSealedInspectionTest` (12), `CompactContractRuleInspectionTest` (12), `CompactCastAndAssertTypingTest` (4).
 - **Compact `0.34.0`–`0.35.0` Curve Types, `PublicAddress`, & Native Functions Parity (Unreleased)**:
   - `standard-library.compact`: Fixed `export type PublicAddress = Either<ContractAddress, UserAddress>;` and added `reverseBytes32`, `Secp256r1EcdsaSignature`, `secp256r1EcdsaVerify`, `Ed25519Signature`, and `ed25519Verify`.
   - `CompactPrimitiveType`, `CompactBuiltinTypeImpl`, `CompactTypeReferenceImpl`, `CompactHighlightingAnnotator`, `CompactTypeCompletionProvider`: Replaced `Secp256r1`/`Curve25519` with `*Base`/`*Scalar`/`*Point` curve types + `UserAddress` and populated missing `0.34.0`–`0.35.0` native functions (`keccak256`, `ecAdd`, `ecMul`, `ecMulGenerator`, `ownPublicKey`, `createZswapInput/Output`, etc.).
@@ -208,9 +213,9 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 
 ## 2. Test Suite & Verification Metrics
 
-- **Total Tests**: **846 passing tests** (0 failures, 0 skipped, 100% success rate)
-- **Active Test Suites**: **92 test classes**
-- **Execution Time**: ~2m 34s via `.\scripts\verify-patch.ps1 -AllTests`
+- **Total Tests**: **854 passing tests** (0 failures, 0 skipped, 100% success rate)
+- **Active Test Suites**: **93 test classes**
+- **Execution Time**: ~2m 37s via `.\scripts\verify-patch.ps1 -AllTests`
 
 ### Test Suite Breakdown
 
@@ -294,7 +299,8 @@ Last Updated: December 2026 (v1.5.0 + Unreleased Default Color Schemes, Lexer Op
 | `dev.verloren.midnight.parser.ExpressionParserTest` | 1 | Passed |
 | `dev.verloren.midnight.parser.DeclarationParserTest` | 1 | Passed |
 | `dev.verloren.midnight.run.CompactConsoleFilterTest` | 10 | Passed |
-| **Total Across All 92 Executed Suites** | **846** | **100% Passed** |
+| `dev.verloren.midnight.inspection.CompactCastAndAssertTypingTest` | 4 | Passed |
+| **Total Across All 93 Executed Suites** | **854** | **100% Passed** |
 
 ---
 

@@ -1,6 +1,6 @@
 # Compact Toolchain Updates & Version Parity Backlog
 
-- **Status:** In Progress (Slices A & B completed in `63898b9` and `a7fcade`; Slice C `0.28.0`/`0.29.0` semantic inspections remaining)
+- **Status:** In Progress (Slices A, B, and core Slice C completed in `63898b9`, `a7fcade`, `ec4e0d9`; nested `Map` taint & destructuring duplicate checks folded into `p-1`)
 - **Priority:** High (Resolves active `0.28.0` / `0.29.0` pragma & false-positive `CompactTypeMismatch` diagnostics on modern `compact-contracts` and closes `0.34.0`–`0.35.0` gaps)
 - **Risk:** Medium (requires coordinated updates across version mappings, dot-call type inference, bundled stdlib, and semantic inspections)
 - **Target Components:**
@@ -67,7 +67,7 @@ Release facts (`compact/CHANGELOG.md`): `0.36.0` (`Nov 2, 2026`) and `0.36.1` (`
   - Audit [`CompactRunConfiguration`](../../src/main/java/dev/verloren/midnight/run/) / compiler command builders and UI/templates to ensure `--feature-zkir-v3` is never injected by default (and warn/remove if targeting `>= 0.36.0`).
   - Merge [`zkir-v3-library.compact`](../../src/main/resources/stdlib/zkir-v3-library.compact) declarations into [`standard-library.compact`](../../src/main/resources/stdlib/standard-library.compact) (alongside `Secp256r1EcdsaSignature`, `Ed25519Signature`, `ed25519Verify`, `secp256r1EcdsaVerify`, `sha512`, `reverseBytes32`).
 
-### 3.3 Language & Semantic Rule Changes (Language `0.28.0`)
+### 3.3 Language & Semantic Rule Changes (Language `0.28.0`) [Done — `ec4e0d9`]
 1. **Ban `pure` on `contract` Declarations & `contract implements` (Breaking)**:
    - Upstream `parser.ss` keeps optional `pure` syntax inside `External-contract-circuit` purely for error reporting, while the semantic checker forbids `pure` on circuits declared inside `contract Foo { ... }` and requires cross-contract calls to disclose arguments.
    - **Plugin changes**:
@@ -93,7 +93,7 @@ Release facts (`compact/CHANGELOG.md`): `0.37.0` (`Dec 1, 2026`) targets **Langu
 - Registered `"0.37.0"` -> Language `"0.29.0"`, Ledger `"Midnight Ledger 9"` in [`CompactVersionManager.java`](../../src/main/java/dev/verloren/midnight/version/CompactVersionManager.java), and updated all 4 `.ft` file-template fallback pragmas to `0.29.0`.
 - *(Awareness note)* `@midnight-ntwrk/compact-runtime` `0.22.0` exports `canonicalContractAddress` on the JS/TS side (no `.compact` grammar change).
 
-### 4.2 Language & Semantic Rule Changes (Language `0.29.0`)
+### 4.2 Language & Semantic Rule Changes (Language `0.29.0`) [Core Done — `ec4e0d9`; items 4 & 6 folded into `p-1`]
 No new lexer keywords or breaking grammar productions were added in `0.37.0`; changes are **semantic / type-checking rules**:
 
 1. **Constructor Forbidden Ops (`reject-constructor-forbidden-ops`, `0.36.111`)**:
