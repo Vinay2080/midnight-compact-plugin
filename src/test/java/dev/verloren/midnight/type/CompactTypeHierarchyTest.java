@@ -337,4 +337,32 @@ public class CompactTypeHierarchyTest extends BasePlatformTestCase {
     assertTrue(uint0.fits(java.math.BigInteger.ZERO));
     assertFalse(uint0.fits(java.math.BigInteger.ONE));
   }
+
+  public void testCurveBaseScalarAndPointTypesResolve() {
+    myFixture.configureByText(CompactFileType.INSTANCE,
+        """
+        circuit check(
+            a: Secp256r1Base,
+            b: Secp256r1Scalar,
+            c: Secp256r1Point,
+            d: Curve25519Base,
+            e: Curve25519Scalar,
+            f: Curve25519Point,
+            g: JubjubPoint,
+            h: Secp256k1Point
+        ): [] {}
+        """
+    );
+    List<CompactTypeReferenceImpl> refs = List.copyOf(
+        PsiTreeUtil.findChildrenOfType(myFixture.getFile(), CompactTypeReferenceImpl.class));
+    for (String expected : List.of("Secp256r1Base", "Secp256r1Scalar", "Secp256r1Point",
+        "Curve25519Base", "Curve25519Scalar", "Curve25519Point", "JubjubPoint", "Secp256k1Point")) {
+      CompactType resolved = refs.stream()
+          .filter(r -> expected.equals(r.getText()))
+          .findFirst()
+          .orElseThrow()
+          .getType();
+      assertEquals(expected, resolved.name());
+    }
+  }
 }

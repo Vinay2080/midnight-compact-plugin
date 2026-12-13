@@ -64,9 +64,11 @@ public final class CompactTypeCompletionProvider {
    */
   public static final String[] BUILTIN_TYPES = {
       "Boolean", "Bytes", "Field", "Opaque", "Uint", "Vector", "State", "Counter", "Void",
-      "Either", "Maybe", "ContractAddress", "PublicAddress", "Cell", "Set", "Map",
-      "JubjubScalar", "JubjubPoint", "Secp256k1Base", "Secp256k1Scalar", "Secp256k1Point",
-      "Secp256r1", "Curve25519"
+      "Either", "Maybe", "ContractAddress", "UserAddress", "PublicAddress", "Cell", "Set", "Map",
+      "JubjubScalar", "JubjubPoint",
+      "Secp256k1Base", "Secp256k1Scalar", "Secp256k1Point",
+      "Secp256r1Base", "Secp256r1Scalar", "Secp256r1Point",
+      "Curve25519Base", "Curve25519Scalar", "Curve25519Point"
   };
 
   /**
@@ -170,8 +172,11 @@ public final class CompactTypeCompletionProvider {
    */
   private static void addPrimitiveTypeLookups(@NotNull List<LookupElement> elements) {
     String[] simpleTypes = {"Boolean", "Field", "State", "Counter", "Void", "ContractAddress",
-        "PublicAddress", "Secp256r1", "Curve25519",
-        "JubjubScalar", "JubjubPoint", "Secp256k1Base", "Secp256k1Scalar", "Secp256k1Point"};
+        "UserAddress", "PublicAddress",
+        "JubjubScalar", "JubjubPoint",
+        "Secp256k1Base", "Secp256k1Scalar", "Secp256k1Point",
+        "Secp256r1Base", "Secp256r1Scalar", "Secp256r1Point",
+        "Curve25519Base", "Curve25519Scalar", "Curve25519Point"};
     for (String simple : simpleTypes) {
       elements.add(PrioritizedLookupElement.withPriority(
           LookupElementBuilder.create(simple).withTypeText("type").bold(),

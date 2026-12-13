@@ -320,19 +320,22 @@ public class CompactTypeAndSizingCompletionTest extends CompactCompletionTestBas
     assertNotNull(lookupStrings);
     assertTrue("Should suggest 'PublicAddress'", lookupStrings.contains("PublicAddress"));
 
-    myFixture.configureByText(CompactFileType.INSTANCE, "const y: Sec<caret>;");
+    myFixture.configureByText(CompactFileType.INSTANCE, "const y: Secp256r1<caret>;");
     myFixture.completeBasic();
     List<String> lookupStrings2 = myFixture.getLookupElementStrings();
     assertNotNull(lookupStrings2);
-    assertTrue("Should suggest 'Secp256r1'", lookupStrings2.contains("Secp256r1"));
+    assertTrue("Should suggest 'Secp256r1Base'", lookupStrings2.contains("Secp256r1Base"));
+    assertTrue("Should suggest 'Secp256r1Scalar'", lookupStrings2.contains("Secp256r1Scalar"));
+    assertTrue("Should suggest 'Secp256r1Point'", lookupStrings2.contains("Secp256r1Point"));
+    assertFalse("Should NOT suggest invalid 'Secp256r1'", lookupStrings2.contains("Secp256r1"));
 
-    myFixture.configureByText(CompactFileType.INSTANCE, "const z: Cur<caret>;");
+    myFixture.configureByText(CompactFileType.INSTANCE, "const z: Curve25519<caret>;");
     myFixture.completeBasic();
     List<String> lookupStrings3 = myFixture.getLookupElementStrings();
-    if (lookupStrings3 != null) {
-      assertTrue("Should suggest 'Curve25519'", lookupStrings3.contains("Curve25519"));
-    } else {
-      myFixture.checkResult("const z: Curve25519;");
-    }
+    assertNotNull(lookupStrings3);
+    assertTrue("Should suggest 'Curve25519Base'", lookupStrings3.contains("Curve25519Base"));
+    assertTrue("Should suggest 'Curve25519Scalar'", lookupStrings3.contains("Curve25519Scalar"));
+    assertTrue("Should suggest 'Curve25519Point'", lookupStrings3.contains("Curve25519Point"));
+    assertFalse("Should NOT suggest invalid 'Curve25519'", lookupStrings3.contains("Curve25519"));
   }
 }

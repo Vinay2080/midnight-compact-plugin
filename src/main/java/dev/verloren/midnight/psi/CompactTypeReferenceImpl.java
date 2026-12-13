@@ -95,7 +95,7 @@ public class CompactTypeReferenceImpl extends CompactPsiElement implements Compa
     // Handle builtin types by text if resolution fails
     if ("Boolean".equals(text)) return CompactPrimitiveType.BOOLEAN;
     if ("Field".equals(text)) return CompactPrimitiveType.FIELD;
-    if (CompactLedgerAdtRegistry.isRegisteredAdt(text)) {
+    if (CompactPrimitiveType.isNativeCurveType(text) || CompactLedgerAdtRegistry.isRegisteredAdt(text)) {
       return new CompactPrimitiveType(text);
     }
     if (text.startsWith("Uint") || text.startsWith("Bytes") || text.startsWith("Vector")

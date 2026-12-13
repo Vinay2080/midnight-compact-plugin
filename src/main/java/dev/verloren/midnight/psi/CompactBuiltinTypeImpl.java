@@ -67,7 +67,7 @@ public class CompactBuiltinTypeImpl extends CompactPsiElement implements Compact
       }
     }
     if (text.startsWith("Bytes") || text.startsWith("Vector") || text.startsWith("Opaque")
-        || text.startsWith("JubjubScalar") || text.startsWith("Secp256k1Base") || text.startsWith("Secp256k1Scalar")) {
+        || CompactPrimitiveType.isNativeCurveType(text)) {
       return new CompactPrimitiveType(text);
     }
     return CompactPrimitiveType.UNKNOWN;

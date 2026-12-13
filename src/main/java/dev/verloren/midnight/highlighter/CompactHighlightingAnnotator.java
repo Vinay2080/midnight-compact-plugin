@@ -85,19 +85,30 @@ public class CompactHighlightingAnnotator implements Annotator {
   private static final Set<String> BUILTIN_FUNCTIONS = Set.of(
       "assert", "disclose", "fold", "slice", "pad", "emit", "map",
       "transientHash", "persistentHash", "transientCommit", "persistentCommit",
-      "transcribe", "publicKey", "degradeToTransient",
+      "transcribe", "publicKey", "degradeToTransient", "upgradeFromTransient",
       "default", "some", "none", "left", "right",
       "merkleTreePathRoot", "merkleTreePathRootNoLeafHash", "nativeToken", "tokenType",
-      "secp256r1EcdsaVerify", "ed25519Verify", "sha512"
+      "burnAddress", "send", "sendImmediate", "sendUnshielded", "receiveShielded", "receiveUnshielded",
+      "keccak256", "sha512", "neg", "inv", "serialize", "deserialize", "ownPublicKey",
+      "createZswapInput", "createZswapOutput", "hashToCurve", "constructJubjubPoint",
+      "ecAdd", "ecNeg", "ecMul", "ecMulGenerator",
+      "jubjubPointX", "jubjubPointY", "jubjubSchnorrVerify",
+      "secp256k1PointX", "secp256k1PointY", "secp256k1EcdsaVerify", "secp256k1EthereumAddress",
+      "secp256r1PointX", "secp256r1PointY", "secp256r1EcdsaVerify",
+      "curve25519PointX", "curve25519PointY", "ed25519Verify"
   );
 
   /** Set of standard built-in primitive and container type identifiers recognized by the Compact type system. */
   private static final Set<String> BUILTIN_TYPES = Set.of(
       "Field", "Boolean", "Uint", "Bytes", "Vector", "Opaque", "Cell", "Void",
-      "JubjubScalar", "Secp256k1Base", "Secp256k1Scalar", "Secp256r1", "Curve25519",
+      "JubjubScalar", "JubjubPoint",
+      "Secp256k1Base", "Secp256k1Scalar", "Secp256k1Point",
+      "Secp256r1Base", "Secp256r1Scalar", "Secp256r1Point",
+      "Curve25519Base", "Curve25519Scalar", "Curve25519Point",
       "Counter", "Set", "Map", "List", "HistoricMerkleTree", "MerkleTree",
-      "Kernel", "ContractAddress", "PublicAddress", "ShieldedCoinInfo", "QualifiedShieldedCoinInfo",
-      "ZswapCoinPublicKey", "ShieldedSendResult",
+      "Kernel", "ContractAddress", "UserAddress", "PublicAddress",
+      "ShieldedCoinInfo", "QualifiedShieldedCoinInfo", "ZswapCoinPublicKey", "ShieldedSendResult",
+      "Secp256r1EcdsaSignature", "Ed25519Signature", "Secp256k1EcdsaSignature", "JubjubSchnorrSignature",
       "Maybe", "Either", "MerkleTreeDigest", "MerkleTreePath", "MerkleTreePathEntry", "LeafPreimage"
   );
 

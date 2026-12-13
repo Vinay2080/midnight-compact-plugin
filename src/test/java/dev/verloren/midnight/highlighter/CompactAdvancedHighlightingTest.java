@@ -104,12 +104,16 @@ public class CompactAdvancedHighlightingTest extends BasePlatformTestCase {
     String code = """
         circuit verifyAuth(
             addr: PublicAddress,
-            r1: Secp256r1,
-            c25519: Curve25519,
+            r1: Secp256r1Point,
+            c25519: Curve25519Point,
+            s: Secp256r1Scalar,
             msg: Bytes<32>
         ): Boolean {
             const hash = sha512(msg);
-            const v1 = secp256r1EcdsaVerify(r1, hash);
+            const k = keccak256(msg);
+            const p = ecMulGenerator(s);
+            const pk = ownPublicKey();
+            const v1 = secp256r1EcdsaVerify(msg, r1, p);
             const v2 = ed25519Verify(c25519, msg);
             return v1 && v2;
         }
@@ -118,9 +122,13 @@ public class CompactAdvancedHighlightingTest extends BasePlatformTestCase {
     List<HighlightInfo> highlights = myFixture.doHighlighting();
 
     assertHasHighlight(highlights, "PublicAddress", CompactHighlighterColors.BUILTIN_TYPE);
-    assertHasHighlight(highlights, "Secp256r1", CompactHighlighterColors.BUILTIN_TYPE);
-    assertHasHighlight(highlights, "Curve25519", CompactHighlighterColors.BUILTIN_TYPE);
+    assertHasHighlight(highlights, "Secp256r1Point", CompactHighlighterColors.BUILTIN_TYPE);
+    assertHasHighlight(highlights, "Curve25519Point", CompactHighlighterColors.BUILTIN_TYPE);
+    assertHasHighlight(highlights, "Secp256r1Scalar", CompactHighlighterColors.BUILTIN_TYPE);
     assertHasHighlight(highlights, "sha512", CompactHighlighterColors.BUILTIN_FUNCTION);
+    assertHasHighlight(highlights, "keccak256", CompactHighlighterColors.BUILTIN_FUNCTION);
+    assertHasHighlight(highlights, "ecMulGenerator", CompactHighlighterColors.BUILTIN_FUNCTION);
+    assertHasHighlight(highlights, "ownPublicKey", CompactHighlighterColors.BUILTIN_FUNCTION);
     assertHasHighlight(highlights, "secp256r1EcdsaVerify", CompactHighlighterColors.BUILTIN_FUNCTION);
     assertHasHighlight(highlights, "ed25519Verify", CompactHighlighterColors.BUILTIN_FUNCTION);
   }

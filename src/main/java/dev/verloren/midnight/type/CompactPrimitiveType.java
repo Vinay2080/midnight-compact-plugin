@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Represents a primitive or nominal scalar type in Compact (e.g. {@code Boolean}, {@code Field}, {@code Bytes}).
@@ -62,6 +63,23 @@ public record CompactPrimitiveType(String name) implements CompactType {
    * Pre-allocated singleton representing an unresolved, invalid, or placeholder type ({@code Unknown}).
    */
   public static final CompactPrimitiveType UNKNOWN = new CompactPrimitiveType("Unknown");
+
+  /**
+   * Native elliptic curve field and point types defined by the Compact runtime.
+   */
+  public static final Set<String> NATIVE_CURVE_TYPES = Set.of(
+      "JubjubScalar", "JubjubPoint",
+      "Secp256k1Base", "Secp256k1Scalar", "Secp256k1Point",
+      "Secp256r1Base", "Secp256r1Scalar", "Secp256r1Point",
+      "Curve25519Base", "Curve25519Scalar", "Curve25519Point"
+  );
+
+  /**
+   * Checks whether {@code name} is a native elliptic curve field or point type.
+   */
+  public static boolean isNativeCurveType(@Nullable String name) {
+    return name != null && NATIVE_CURVE_TYPES.contains(name);
+  }
 
   /**
    * Resolves a canonical builtin type string to its corresponding pre-allocated singleton instance.

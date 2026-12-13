@@ -266,4 +266,17 @@ public class CompactStandardLibraryTest extends BasePlatformTestCase {
     assertTrue("Doc should contain parameter documentation", doc.contains("coin"));
     assertTrue("Doc should contain JSDoc description", doc.contains("Claims receipt of an incoming shielded coin"));
   }
+
+  public void testPublicAddressTypeAliasAndCryptoStdlibDeclarations() {
+    CompactStdlibService service = CompactStdlibService.getInstance(getProject());
+    CompactFile stdlib = service.getStandardLibraryFiles().getFirst();
+    String text = stdlib.getText();
+    assertTrue("PublicAddress must be type alias Either<ContractAddress, UserAddress>",
+        text.contains("export type PublicAddress = Either<ContractAddress, UserAddress>;"));
+    assertFalse("PublicAddress must not be a struct", text.contains("export struct PublicAddress"));
+    assertTrue("Stdlib must export Secp256r1EcdsaSignature", text.contains("export struct Secp256r1EcdsaSignature"));
+    assertTrue("Stdlib must export secp256r1EcdsaVerify", text.contains("export circuit secp256r1EcdsaVerify"));
+    assertTrue("Stdlib must export Ed25519Signature", text.contains("export struct Ed25519Signature"));
+    assertTrue("Stdlib must export ed25519Verify", text.contains("export circuit ed25519Verify"));
+  }
 }
