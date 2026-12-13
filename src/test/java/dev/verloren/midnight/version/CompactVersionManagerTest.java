@@ -183,5 +183,60 @@ public class CompactVersionManagerTest {
     Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion(""));
     Assert.assertFalse(CompactVersionManager.isKnownToolchainVersion(null));
   }
+
+  @Test
+  public void testResolveMatchingAssetUrlFromGitHubReleaseJson() {
+    String releaseJson = """
+        {
+          "tag_name": "compactc-v0.35.0",
+          "assets": [
+            {
+              "name": "compactc_v0.35.0_aarch64-darwin.zip",
+              "browser_download_url": "https://github.com/midnightntwrk/compact/releases/download/compactc-v0.35.0/compactc_v0.35.0_aarch64-darwin.zip"
+            },
+            {
+              "name": "compactc_v0.35.0_x86_64-unknown-linux-musl.tar.gz",
+              "browser_download_url": "https://github.com/midnightntwrk/compact/releases/download/compactc-v0.35.0/compactc_v0.35.0_x86_64-unknown-linux-musl.tar.gz"
+            }
+          ]
+        }
+        """;
+
+    String linuxUrl = CompactReleaseAssetResolver.findMatchingAssetUrl(releaseJson, "0.35.0", false, false);
+    Assert.assertEquals(
+        "https://github.com/midnightntwrk/compact/releases/download/compactc-v0.35.0/compactc_v0.35.0_x86_64-unknown-linux-musl.tar.gz",
+        linuxUrl
+    );
+
+    String macArmUrl = CompactReleaseAssetResolver.findMatchingAssetUrl(releaseJson, "0.35.0", true, true);
+    Assert.assertEquals(
+        "https://github.com/midnightntwrk/compact/releases/download/compactc-v0.35.0/compactc_v0.35.0_aarch64-darwin.zip",
+        macArmUrl
+    );
+  }
+
+  @Test
+  public void testDownloadCandidatesIncludeErrorReasonWhenServerReturns404() throws IOException {
+    com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
+        new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext("/missing.zip", exchange -> {
+      exchange.sendResponseHeaders(404, -1);
+      exchange.close();
+    });
+    server.start();
+    File tempDir = FileUtil.createTempDirectory("compact-download-404-test", null, true);
+    try {
+      String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/missing.zip";
+      CompactVersionInstaller.InstallResult result = CompactVersionInstaller.downloadFromCandidates(
+          java.util.List.of(url), "0.99.0", tempDir, null);
+      Assert.assertFalse(result.success());
+      Assert.assertNotNull(result.errorMessage());
+      Assert.assertTrue("Expected HTTP 404 in error message, got: " + result.errorMessage(),
+          result.errorMessage().contains("404"));
+    } finally {
+      server.stop(0);
+      FileUtil.delete(tempDir);
+    }
+  }
 }
 

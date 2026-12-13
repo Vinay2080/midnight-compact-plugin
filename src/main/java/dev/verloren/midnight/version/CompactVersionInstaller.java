@@ -22,10 +22,15 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Handles network downloads, zip extraction, and CLI fetching of Compact compiler releases.
+ * Handles network downloads, archive extraction, and CLI fetching of Compact compiler releases.
  */
 public final class CompactVersionInstaller {
   private static final Logger LOG = Logger.getInstance(CompactVersionInstaller.class);
+
+  /**
+   * Outcome of an installation attempt including diagnostic failure context when unsuccessful.
+   */
+  public record InstallResult(boolean success, @Nullable String errorMessage) {}
 
   private CompactVersionInstaller() {
   }
@@ -35,44 +40,52 @@ public final class CompactVersionInstaller {
       @Nullable String projectBasePath,
       @Nullable ProgressIndicator indicator
   ) {
+    return installVersionWithResult(version, projectBasePath, indicator).success();
+  }
+
+  /**
+   * Installs {@code version} and returns an {@link InstallResult} carrying any failure reason.
+   */
+  public static @NotNull InstallResult installVersionWithResult(
+      @NotNull String version,
+      @Nullable String projectBasePath,
+      @Nullable ProgressIndicator indicator
+  ) {
     String cleanVer = CompactVersionManager.cleanVersion(version);
     File targetDir = CompactVersionManager.getVersionDirectory(cleanVer);
 
     if (targetDir.exists() && CompactVersionManager.isVersionInstalled(cleanVer)) {
       LOG.info("Version " + cleanVer + " is already installed at: " + targetDir.getAbsolutePath());
-      return true;
+      return new InstallResult(true, null);
     }
-
     if (!targetDir.exists() && !targetDir.mkdirs()) {
-      LOG.warn("Could not create version directory: " + targetDir.getAbsolutePath());
-      return false;
+      return new InstallResult(false, "Could not create version directory: " + targetDir.getAbsolutePath());
     }
 
     if (indicator != null) {
       indicator.setText("Downloading Compact compiler v" + cleanVer + "...");
     }
 
-    // 1. Try downloading the official GitHub release binary
-    if (downloadOfficialRelease(cleanVer, targetDir, indicator)) {
+    InstallResult downloadResult = downloadOfficialReleaseWithResult(cleanVer, targetDir, indicator);
+    if (downloadResult.success()) {
       recordInstalledExecutable(targetDir, cleanVer);
-      return true;
+      return downloadResult;
     }
 
-    // 2. Try fetching via yarn fetch-compactc
     if (indicator != null) {
       indicator.setText("Fetching Compact compiler via yarn fetch-compactc...");
     }
-    if (fetchViaYarnCli(cleanVer, targetDir, projectBasePath, indicator)) {
+    InstallResult yarnResult = fetchViaYarnCliWithResult(cleanVer, targetDir, projectBasePath, indicator);
+    if (yarnResult.success()) {
       recordInstalledExecutable(targetDir, cleanVer);
-      return true;
+      return yarnResult;
     }
 
-    // Clean up empty directory if installation failed
     File[] files = targetDir.listFiles();
     if (files == null || files.length == 0) {
       FileUtil.delete(targetDir);
     }
-    return false;
+    return new InstallResult(false, downloadResult.errorMessage() + "; " + yarnResult.errorMessage());
   }
 
   public static boolean fetchViaYarnCli(
@@ -81,22 +94,17 @@ public final class CompactVersionInstaller {
       @Nullable String projectBasePath,
       @Nullable ProgressIndicator indicator
   ) {
-    try {
-      File workDir = (projectBasePath != null && new File(projectBasePath).isDirectory()) ? new File(projectBasePath) : targetDir;
-      GeneralCommandLine cmd;
-      if (SystemInfo.isWindows && (targetDir.getAbsolutePath().startsWith("\\\\wsl") || targetDir.getAbsolutePath().startsWith("//wsl"))) {
-        String distro = CompactWslStorageHelper.getWslDistribution();
-        String wslPath = CompactToolchainUtil.toWslPath(targetDir.getAbsolutePath());
-        cmd = new GeneralCommandLine("wsl.exe");
-        if (distro != null) {
-          cmd.addParameters("-d", distro);
-        }
-        cmd.addParameters("-e", "bash", "-c", "cd '" + wslPath + "' && yarn fetch-compactc --version=" + cleanVer);
-      } else {
-        cmd = new GeneralCommandLine("yarn", "fetch-compactc", "--version=" + cleanVer);
-        cmd.setWorkDirectory(workDir);
-      }
+    return fetchViaYarnCliWithResult(cleanVer, targetDir, projectBasePath, indicator).success();
+  }
 
+  private static @NotNull InstallResult fetchViaYarnCliWithResult(
+      @NotNull String cleanVer,
+      @NotNull File targetDir,
+      @Nullable String projectBasePath,
+      @Nullable ProgressIndicator indicator
+  ) {
+    try {
+      GeneralCommandLine cmd = buildYarnCommand(cleanVer, targetDir, projectBasePath);
       CapturingProcessHandler handler = new CapturingProcessHandler(cmd);
       ProcessOutput output = indicator != null
           ? handler.runProcessWithProgressIndicator(indicator, 60_000)
@@ -104,13 +112,32 @@ public final class CompactVersionInstaller {
 
       if (output.getExitCode() == 0) {
         LOG.info("Successfully fetched via yarn fetch-compactc: " + output.getStdout());
-        return true;
+        return new InstallResult(true, null);
       }
-      LOG.debug("yarn fetch-compactc exited with code " + output.getExitCode());
+      String stderr = output.getStderr().trim();
+      String detail = stderr.isEmpty() ? "exit code " + output.getExitCode() : stderr.lines().findFirst().orElse("exit code " + output.getExitCode());
+      return new InstallResult(false, "yarn fetch-compactc failed (" + detail + ")");
     } catch (Exception e) {
-      LOG.debug("yarn fetch-compactc not available or failed: " + e.getMessage());
+      return new InstallResult(false, "yarn fetch-compactc unavailable (" + e.getMessage() + ")");
     }
-    return false;
+  }
+
+  private static @NotNull GeneralCommandLine buildYarnCommand(
+      @NotNull String cleanVer,
+      @NotNull File targetDir,
+      @Nullable String projectBasePath
+  ) {
+    if (SystemInfo.isWindows && isWslUncPath(targetDir)) {
+      String distro = CompactWslStorageHelper.getWslDistribution();
+      String wslPath = CompactToolchainUtil.toWslPath(targetDir.getAbsolutePath());
+      GeneralCommandLine cmd = new GeneralCommandLine("wsl.exe");
+      if (distro != null) {
+        cmd.addParameters("-d", distro);
+      }
+      return cmd.withParameters("-e", "bash", "-lc", "cd '" + wslPath + "' && yarn fetch-compactc --version=" + cleanVer);
+    }
+    File workDir = (projectBasePath != null && new File(projectBasePath).isDirectory()) ? new File(projectBasePath) : targetDir;
+    return new GeneralCommandLine("yarn", "fetch-compactc", "--version=" + cleanVer).withWorkDirectory(workDir);
   }
 
   public static boolean downloadOfficialRelease(
@@ -118,74 +145,130 @@ public final class CompactVersionInstaller {
       @NotNull File targetDir,
       @Nullable ProgressIndicator indicator
   ) {
-    String assetName = CompactVersionManager.resolveReleaseAssetName(version);
-    List<String> candidateUrls = List.of(
-        "https://github.com/midnightntwrk/compact/releases/download/compactc-v" + version + "/" + assetName,
-        "https://github.com/midnightntwrk/compact/releases/download/v" + version + "/" + assetName,
-        "https://github.com/midnightntwrk/compact/releases/download/compact-v" + version + "/" + assetName
-    );
+    return downloadOfficialReleaseWithResult(version, targetDir, indicator).success();
+  }
 
+  private static @NotNull InstallResult downloadOfficialReleaseWithResult(
+      @NotNull String version,
+      @NotNull File targetDir,
+      @Nullable ProgressIndicator indicator
+  ) {
     try (HttpClient client = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.ALWAYS)
         .connectTimeout(Duration.ofSeconds(15))
         .build()) {
-
-      for (String url : candidateUrls) {
-        if (tryDownloadCandidate(client, url, assetName, version, targetDir, indicator)) {
-          return true;
-        }
-      }
+      String apiUrl = CompactReleaseAssetResolver.fetchGitHubReleaseAssetUrl(client, version);
+      List<String> candidates = CompactReleaseAssetResolver.buildCandidateUrls(version, apiUrl);
+      return downloadFromCandidates(client, candidates, version, targetDir, indicator);
     } catch (Exception e) {
       LOG.warn("Failed to download or extract Compact compiler v" + version + ": " + e.getMessage(), e);
+      return new InstallResult(false, "GitHub download error: " + e.getMessage());
     }
-    return false;
   }
 
-  private static boolean tryDownloadCandidate(
+  /**
+   * Attempts downloading from each candidate URL in order and reports the failure reason if all fail.
+   */
+  public static @NotNull InstallResult downloadFromCandidates(
+      @NotNull List<String> candidateUrls,
+      @NotNull String version,
+      @NotNull File targetDir,
+      @Nullable ProgressIndicator indicator
+  ) {
+    try (HttpClient client = HttpClient.newBuilder()
+        .followRedirects(HttpClient.Redirect.ALWAYS)
+        .connectTimeout(Duration.ofSeconds(15))
+        .build()) {
+      return downloadFromCandidates(client, candidateUrls, version, targetDir, indicator);
+    }
+  }
+
+  private static @NotNull InstallResult downloadFromCandidates(
+      @NotNull HttpClient client,
+      @NotNull List<String> candidateUrls,
+      @NotNull String version,
+      @NotNull File targetDir,
+      @Nullable ProgressIndicator indicator
+  ) {
+    String lastError = "No release asset URLs succeeded";
+    for (String url : candidateUrls) {
+      String error = tryDownloadCandidate(client, url, version, targetDir, indicator);
+      if (error == null) {
+        return new InstallResult(true, null);
+      }
+      lastError = error;
+    }
+    return new InstallResult(false, lastError);
+  }
+
+  private static @Nullable String tryDownloadCandidate(
       @NotNull HttpClient client,
       @NotNull String url,
-      @NotNull String assetName,
       @NotNull String version,
       @NotNull File targetDir,
       @Nullable ProgressIndicator indicator
   ) {
     LOG.info("Attempting to download Compact compiler from: " + url);
     try {
-      HttpRequest request = HttpRequest.newBuilder()
-          .uri(URI.create(url))
-          .timeout(Duration.ofMinutes(3))
-          .GET()
-          .build();
-
+      HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).timeout(Duration.ofMinutes(3)).GET().build();
       HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
       if (response.statusCode() != 200) {
-        LOG.debug("Download returned HTTP status " + response.statusCode() + " for: " + url);
-        return false;
+        return "HTTP " + response.statusCode() + " from " + url;
       }
 
-      File zipFile = new File(targetDir, assetName);
-      if (!downloadToFile(response, zipFile, indicator)) {
-        return false;
+      String archiveName = extractArchiveName(url, version);
+      File archiveFile = new File(targetDir, archiveName);
+      if (!downloadToFile(response, archiveFile, indicator)) {
+        return "Download canceled";
       }
-
       if (indicator != null) {
         indicator.setText("Extracting compiler archive...");
       }
-
-      extractZip(zipFile, targetDir);
-      FileUtil.delete(zipFile);
+      extractArchive(archiveFile, targetDir);
+      FileUtil.delete(archiveFile);
       setExecutablePermissions(targetDir);
 
       File exe = CompactVersionManager.findExecutableInVersionDir(targetDir);
       if (exe != null) {
         LOG.info("Successfully installed Compact compiler v" + version + " to: " + exe.getAbsolutePath());
-        return true;
+        return null;
       }
-      LOG.warn("Archive extracted but compiler binary not found in: " + targetDir.getAbsolutePath());
+      return "Archive extracted but compiler binary not found";
     } catch (Exception e) {
-      LOG.debug("Failed download attempt from " + url + ": " + e.getMessage());
+      return "Download failed from " + url + ": " + e.getMessage();
     }
-    return false;
+  }
+
+  private static @NotNull String extractArchiveName(@NotNull String url, @NotNull String version) {
+    int slash = url.lastIndexOf('/');
+    String name = slash >= 0 && slash + 1 < url.length() ? url.substring(slash + 1) : "";
+    return name.isBlank() ? CompactVersionManager.resolveReleaseAssetName(version) : name;
+  }
+
+  private static void extractArchive(@NotNull File archiveFile, @NotNull File targetDir) throws IOException {
+    String lower = archiveFile.getName().toLowerCase(java.util.Locale.ROOT);
+    if (lower.endsWith(".zip")) {
+      extractZip(archiveFile, targetDir);
+      return;
+    }
+    GeneralCommandLine cmd = (SystemInfo.isWindows && isWslUncPath(targetDir))
+        ? new GeneralCommandLine("wsl.exe", "-e", "tar", "-xf",
+            CompactToolchainUtil.toWslPath(archiveFile.getAbsolutePath()),
+            "-C", CompactToolchainUtil.toWslPath(targetDir.getAbsolutePath()))
+        : new GeneralCommandLine("tar", "-xf", archiveFile.getAbsolutePath(), "-C", targetDir.getAbsolutePath());
+    try {
+      ProcessOutput out = new CapturingProcessHandler(cmd).runProcess(60_000);
+      if (out.getExitCode() != 0) {
+        throw new IOException("tar extraction failed: " + out.getStderr().trim());
+      }
+    } catch (com.intellij.execution.ExecutionException e) {
+      throw new IOException("tar extraction failed: " + e.getMessage(), e);
+    }
+  }
+
+  private static boolean isWslUncPath(@NotNull File dir) {
+    String path = dir.getAbsolutePath();
+    return path.startsWith("\\\\wsl") || path.startsWith("//wsl");
   }
 
   private static boolean downloadToFile(
@@ -259,6 +342,40 @@ public final class CompactVersionInstaller {
         }
       }
     }
+  }
+
+  /**
+   * Ensures {@code toolchainVer} is installed (downloading in background if missing) and activates it.
+   */
+  public static void ensureAndSwitchVersion(
+      @NotNull com.intellij.openapi.project.Project project,
+      @NotNull String toolchainVer,
+      @Nullable com.intellij.openapi.vfs.VirtualFile vFile
+  ) {
+    String cleanToolchain = CompactVersionManager.cleanVersion(toolchainVer);
+    if (CompactVersionManager.isVersionInstalled(cleanToolchain)) {
+      CompactVersionManager.switchAndApplyVersion(project, cleanToolchain, vFile);
+      return;
+    }
+    com.intellij.openapi.progress.ProgressManager.getInstance().run(
+        new com.intellij.openapi.progress.Task.Backgroundable(project, "Downloading Compact Compiler v" + cleanToolchain, true) {
+          @Override
+          public void run(@NotNull ProgressIndicator indicator) {
+            InstallResult result = installVersionWithResult(cleanToolchain, project.getBasePath(), indicator);
+            if (result.success()) {
+              CompactVersionManager.switchAndApplyVersion(project, cleanToolchain, vFile);
+            } else {
+              String reason = result.errorMessage() != null ? result.errorMessage() : "Unknown installation failure";
+              com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(() -> {
+                if (!project.isDisposed()) {
+                  dev.verloren.midnight.ui.CompactNotificationUtil.notifyUser(
+                      project, "Failed to install Compact compiler v" + cleanToolchain + ": " + reason,
+                      com.intellij.notification.NotificationType.ERROR);
+                }
+              });
+            }
+          }
+        });
   }
 
   private static void recordInstalledExecutable(@NotNull File targetDir, @NotNull String cleanVer) {

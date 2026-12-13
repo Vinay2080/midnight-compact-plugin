@@ -2,8 +2,6 @@ package dev.verloren.midnight.version;
 
 import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils;
 import com.intellij.openapi.progress.ProgressIndicator;
-import com.intellij.openapi.progress.ProgressManager;
-import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.SystemInfo;
 import com.intellij.openapi.util.io.FileUtil;
@@ -358,24 +356,14 @@ public final class CompactVersionManager {
     CompactWslStorageHelper.chmodWslDirectory();
   }
 
+  public static @NotNull CompactVersionInstaller.InstallResult installVersionWithResult(
+      @NotNull String version, @Nullable String projectBasePath, @Nullable ProgressIndicator indicator) {
+    return CompactVersionInstaller.installVersionWithResult(version, projectBasePath, indicator);
+  }
+
   public static void ensureAndSwitchVersion(@NotNull Project project, @NotNull String toolchainVer, @Nullable VirtualFile vFile) {
-    if (IntentionPreviewUtils.isIntentionPreviewActive()) {
-      return;
-    }
-    String cleanToolchain = cleanVersion(toolchainVer);
-    if (isVersionInstalled(cleanToolchain)) {
-      switchAndApplyVersion(project, cleanToolchain, vFile);
-    } else {
-      ProgressManager.getInstance().run(new Task.Backgroundable(project, "Downloading Compact Compiler v" + cleanToolchain, true) {
-        @Override
-        public void run(@NotNull ProgressIndicator indicator) {
-          boolean success = installVersion(cleanToolchain, project.getBasePath(), indicator);
-          if (success) {
-            switchAndApplyVersion(project, cleanToolchain, vFile);
-          }
-        }
-      });
-    }
+    if (IntentionPreviewUtils.isIntentionPreviewActive()) return;
+    CompactVersionInstaller.ensureAndSwitchVersion(project, toolchainVer, vFile);
   }
 
   public static void switchAndApplyVersion(@NotNull Project project, @NotNull String toolchainVer, @Nullable VirtualFile vFile) {

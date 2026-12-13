@@ -1,6 +1,7 @@
 package dev.verloren.midnight.toolwindow;
 
 import com.intellij.icons.AllIcons;
+import com.intellij.notification.NotificationType;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.ProgressManager;
@@ -12,6 +13,8 @@ import dev.verloren.midnight.annotator.CompactProblemUtil;
 import dev.verloren.midnight.settings.MidnightProjectSettings;
 import dev.verloren.midnight.settings.MidnightSettingsState;
 import dev.verloren.midnight.toolwindow.CompactCompilerPanel.ToolchainItem;
+import dev.verloren.midnight.ui.CompactNotificationUtil;
+import dev.verloren.midnight.version.CompactVersionInstaller;
 import dev.verloren.midnight.version.CompactVersionManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -114,19 +117,36 @@ final class CompactToolchainSelectionHandler {
         new Task.Backgroundable(project, "Downloading Compact Compiler v" + version, true) {
           @Override
           public void run(@NotNull ProgressIndicator indicator) {
-            boolean success = CompactVersionManager.installVersion(version, project.getBasePath(), indicator);
+            CompactVersionInstaller.InstallResult result =
+                CompactVersionManager.installVersionWithResult(version, project.getBasePath(), indicator);
             ApplicationManager.getApplication().invokeLater(() -> {
-              if (project.isDisposed()) {
-                return;
-              }
-              if (success) {
-                activateInstalledVersion(version);
-              } else {
-                revertToInstalledVersion(version, guard);
+              if (!project.isDisposed()) {
+                handleDownloadResult(version, result, guard);
               }
             });
           }
         }
+    );
+  }
+
+  /**
+   * Applies the downloaded compiler on success, or reverts the dropdown and notifies the user with the failure reason.
+   */
+  void handleDownloadResult(
+      @NotNull String version,
+      @NotNull CompactVersionInstaller.InstallResult result,
+      @NotNull SelectionGuard guard
+  ) {
+    if (result.success()) {
+      activateInstalledVersion(version);
+      return;
+    }
+    revertToInstalledVersion(version, guard);
+    String reason = result.errorMessage() != null ? result.errorMessage() : "Unknown installation failure";
+    CompactNotificationUtil.notifyUser(
+        project,
+        "Failed to install Compact compiler v" + version + ": " + reason,
+        NotificationType.ERROR
     );
   }
 
